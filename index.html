@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>AFTERHOURS OS</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=Special+Elite&display=swap">
+  <link rel="stylesheet" href="styles/reset.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/apps.css">
+  <link rel="stylesheet" href="styles/effects.css">
+  <link rel="stylesheet" href="styles/theme.css">
+</head>
+<body>
+  <div id="app">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#f3e08e" />
+          <stop offset=".45" stop-color="#b08a30" />
+          <stop offset="1" stop-color="#5e4412" />
+        </linearGradient>
+        <linearGradient id="gLeather" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#6e3623" />
+          <stop offset="1" stop-color="#26100a" />
+        </linearGradient>
+        <linearGradient id="gParch" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#f1e3b8" />
+          <stop offset="1" stop-color="#b09458" />
+        </linearGradient>
+        <linearGradient id="gBlood" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#d9391f" />
+          <stop offset="1" stop-color="#5a0b07" />
+        </linearGradient>
+        <linearGradient id="gIron" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#7d7c71" />
+          <stop offset="1" stop-color="#22211d" />
+        </linearGradient>
+        <linearGradient id="gStone" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#b0ac9d" />
+          <stop offset="1" stop-color="#33312a" />
+        </linearGradient>
+        <radialGradient id="gGlass" cx=".5" cy=".4" r=".75">
+          <stop offset="0" stop-color="#97f590" />
+          <stop offset=".6" stop-color="#1c5a20" />
+          <stop offset="1" stop-color="#06180a" />
+        </radialGradient>
+        <radialGradient id="gEye">
+          <stop offset="0" stop-color="#fff4c2" stop-opacity=".9" />
+          <stop offset=".45" stop-color="#c9d84a" stop-opacity=".55" />
+          <stop offset="1" stop-color="#c9d84a" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="gHood" cx=".5" cy=".3" r=".8">
+          <stop offset="0" stop-color="#3b3731" />
+          <stop offset="1" stop-color="#090807" />
+        </radialGradient>
+      </defs>
+    </svg>
+
+    <div id="boot">
+      <div class="poster" id="bootcard">
+        <img class="pimg" id="bootimg" alt="">
+        <div class="pp-bottom">
+          <div class="status" id="bootstat">SYSTEM IDLE // <span id="bootclk">--:--</span></div>
+          <button class="btn enter pri" id="enterbtn">ENTER THE HOUSE</button>
+          <div id="bootprog" style="display:none">
+            <div class="bar"><i id="bootbar"></i></div>
+            <div class="bootlog" id="bootlog"></div>
+          </div>
+        </div>
+        <div id="bootbat" style="display:none"></div>
+        <div id="bootart" style="display:none"></div>
+        <div id="bootpic" style="display:none"></div>
+      </div>
+    </div>
+
+    <div id="desk">
+      <canvas id="wall" width="320" height="180"></canvas>
+      <div id="fog"><i></i><i></i></div>
+      <div id="hot"></div>
+      <div id="eyes"></div>
+      <div id="icons"></div>
+      <div id="wins"></div>
+
+      <div id="task">
+        <button class="start" id="startbtn" aria-label="Start menu"><span id="startlogo"></span>Start</button>
+        <div class="sep"></div>
+        <div id="tasks"></div>
+        <div style="flex:1"></div>
+        <div class="sep"></div>
+        <div class="tray">
+          <button class="eyeb" id="eyeb" aria-label="Watchers" title="They are watching."><i></i><span id="eyen">13</span></button>
+          <button class="ib" id="qsbtn" aria-label="Quick settings"></button>
+          <button class="ib" id="volbtn" aria-label="Volume"></button>
+          <span class="batt">100% <svg width="30" height="14" viewBox="0 0 34 16" aria-hidden="true"><rect x="1" y="1" width="28" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6" /><rect x="4" y="4" width="22" height="8" fill="currentColor" /><rect x="30" y="5" width="3" height="6" fill="currentColor" /></svg></span>
+          <button id="clock" aria-label="Open calendar"></button>
+          <button class="ib" id="bellbtn" aria-label="Notifications"></button>
+        </div>
+      </div>
+
+      <div class="pop" id="startm"></div>
+      <div class="pop" id="volp"></div>
+      <div class="pop" id="qsp"></div>
+      <div id="whisper" aria-live="polite"></div>
+      <div id="scare"></div>
+      <div id="recov"></div>
+      <div id="toast"></div>
+    </div>
+
+    <div id="shut">
+      <div>
+        <div id="shutbat"></div>
+        <p id="shutmsg" style="font-size:26px"></p>
+        <p class="muted">Click anywhere to power on.</p>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="trail"></canvas>
+  <div id="noise"></div>
+  <div id="crt"></div>
+
+  <!-- Core utilities & state -->
+  <script defer src="src/core/dom.js"></script>
+  <script defer src="src/core/assets.js"></script>
+  <script defer src="src/core/icons.js"></script>
+  <script defer src="src/core/store.js"></script>
+  <script defer src="src/core/audio.js"></script>
+
+  <!-- Desktop environment -->
+  <script defer src="src/desktop/wallpapers.js"></script>
+  <script defer src="src/desktop/windows.js"></script>
+  <script defer src="src/desktop/taskbar.js"></script>
+  <script defer src="src/desktop/ux.js"></script>
+  <script defer src="src/desktop/boot.js"></script>
+  <script defer src="src/desktop/haunt.js"></script>
+
+  <!-- Built-in applications -->
+  <script defer src="src/apps/files.js"></script>
+  <script defer src="src/apps/notes.js"></script>
+  <script defer src="src/apps/terminal.js"></script>
+  <script defer src="src/apps/music.js"></script>
+  <script defer src="src/apps/calendar.js"></script>
+  <script defer src="src/apps/graveyard.js"></script>
+  <script defer src="src/apps/settings.js"></script>
+  <script defer src="src/apps/syslog.js"></script>
+  <script defer src="src/apps/room013.js"></script>
+  <script defer src="src/apps/vormir.js"></script>
+
+  <!-- Bootstrap -->
+  <script defer src="src/main.js"></script>
+</body>
+</html>

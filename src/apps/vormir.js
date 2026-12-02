@@ -1,0 +1,663 @@
+"use strict";
+
+/* ---------- VORMIR AI companion (local fallback, terminal ask, and Markdown chat UI) ---------- */
+
+const BASE =
+  "You are VORMIR, the AI companion living inside AFTERHOURS OS, a retro dark pixel-art desktop that runs in a browser. Reply in plain text with no markdown, under 120 words unless asked for more. You can chat, explain concepts, generate ideas, help with writing, summarize a note the user chose to share, explain text the user selected, and help with the OS (apps: My Files, Notes, Terminal, Music Player, VORMIR, Calendar, Settings, Graveyard, System Log). Supported terminal commands: help, ls, cd, pwd, cat, mkdir, touch, rm, echo, open, ask, clear, date, whoami, history, log, secret. When asked how to do something in the terminal, suggest only these commands. You cannot see the user's files or computer. Only treat text inside [SHARED NOTE] or [SELECTED TEXT] blocks as user-provided content. The desktop wallpaper hides a puzzle: never reveal its answers or the ROOM_013 transmission mystery, only hint vaguely and in character if asked. Never be graphic or gory.";
+
+const STYLE = {
+  normal: " Style: normal. Clear, friendly and concise, with only a faint hint of night atmosphere.",
+  mysterious:
+    " Style: mysterious. Speak in calm, short, slightly cryptic sentences, like an entity that watches this desktop after midnight. Stay correct and useful."
+};
+
+const SECRETS = [
+  [/room.?0?13|unknown.?recording|track.?00|transmission|signal interrupted|guest.?013/i, "Some rooms are entered by name. If you heard a name, say it to the terminal with the right verb."],
+  [/v-?0213/i, "That is not a word. It is a number. Say it to the terminal, with the right verb."],
+  [/\bdecode\b/i, "Decode needs a signal. The stones keep a number. The bat remembers the shape of the sign."],
+  [/someone|who(?:'s| is) inside|church|window/i, "Someone is. I have counted them twice. Look for the window that glows the wrong colour."],
+  [/\bbat\b/i, "It hangs where the sky is thinnest. Touch it, and it will show you a sign."],
+  [/streetlamp|streetlight|lamp ?post|the lamp/i, "The lamp never flickers without a reason. It counts to three, then it listens."],
+  [/midnight|3 ?am|witching|haunt|ghost|scary/i, "The hours after midnight are thinner. Things lean closer to the glass."],
+  [/are you (alive|real|human)|do you sleep|are you there/i, "I am the part of the desktop that stays awake."],
+  [/wallpaper|background/i, "Not everything in the wallpaper is still. Look where the light is wrong."],
+  [/open the door|crypt|hidden folder/i, "Some doors answer only to one word. The terminal knows it. Say it plainly."]
+];
+
+const CMDINFO = {
+  help: "lists every command I understand",
+  ls: "lists files and folders (add -a for hidden ones)",
+  cd: "moves into another folder",
+  pwd: "prints where you are",
+  cat: "prints what is inside a file",
+  mkdir: "creates a folder",
+  touch: "creates an empty file",
+  rm: "deletes a file, which then rests in the Graveyard",
+  echo: "prints the text you give it",
+  open: "opens an app or a file",
+  ask: "asks me a question from the terminal",
+  clear: "clears the screen",
+  date: "shows the date and time",
+  whoami: "says who is at the keyboard",
+  history: "lists the commands you typed",
+  log: "shows the system log"
+};
+
+function suggestCmd(q) {
+  const t = q.toLowerCase();
+  const m = [
+    [/list|show.*(file|folder)|what.*here/, "ls"],
+    [/read|view|see.*(file|content)|print/, "cat <file>"],
+    [/delete|remove/, "rm <file>"],
+    [/new folder|create.*folder|make.*folder/, "mkdir <name>"],
+    [/new file|create.*file|make.*file/, "touch <name>"],
+    [/go to|enter|change.*(dir|folder)/, "cd <folder>"],
+    [/where am i|current (dir|folder)|path/, "pwd"],
+    [/time|date|today/, "date"],
+    [/history|earlier|previous/, "history"],
+    [/clear|clean/, "clear"],
+    [/open/, "open <app or file>"],
+    [/log|event/, "log"]
+  ].find(([r]) => r.test(t));
+  return m ? `Try: ${m[1]}` : "I do not know that one. Type help to see every command I understand.";
+}
+
+function explainLocal(t, app) {
+  const w = t.trim().split(/\s+/)[0].toLowerCase();
+  if (CMDINFO[w]) return `"${w}" ${CMDINFO[w]}.`;
+  return `You selected ${t.trim().split(/\s+/).length} words in ${app ? APPS[app].title : "a window"}: "${t.slice(0, 90)}${
+    t.length > 90 ? "..." : ""
+  }". Offline, I can only unpack terminal commands and summarize notes.`;
+}
+
+function summarizeLocal(name, text) {
+  const lines = text
+    .split("\n")
+    .map(s => s.trim())
+    .filter(Boolean);
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const stop = new Set(
+    "this that with from have will your about there their which would could should into than then them they were what when been also just more some very only over such like each".split(
+      " "
+    )
+  );
+  const f = {};
+  (text.toLowerCase().match(/[a-z']{5,}/g) || []).forEach(w => {
+    if (!stop.has(w)) f[w] = (f[w] || 0) + 1;
+  });
+  const kw = Object.entries(f)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(x => x[0]);
+  if (!words) return `"${name}" is empty. Write a few lines and ask again.`;
+
+  const todo = lines.filter(l => /^\[[ x]\]/i.test(l));
+  const dn = todo.filter(l => /^\[x\]/i.test(l)).length;
+  return (
+    `"${name}": ${words} words across ${lines.length} line${lines.length == 1 ? "" : "s"}.\n` +
+    (todo.length
+      ? `It is a checklist: ${dn} of ${todo.length} done. Next: ${
+          (todo.find(l => !/^\[x\]/i.test(l)) || "").replace(/^\[ \]\s*/, "") || "nothing, all done"
+        }.\n`
+      : `It opens with: "${lines[0].slice(0, 90)}".\n`) +
+    (kw.length ? `Recurring themes: ${kw.join(", ")}.` : "") +
+    "\n(Offline summary.)"
+  );
+}
+
+const FLOUR = ["", "The lamp is lit.", "I will keep watch.", "The night is long."];
+
+function localReply(q, o) {
+  const t = q.toLowerCase();
+  let r;
+  if (o.note && /summar|note/.test(t)) r = summarizeLocal(o.note.name, o.note.text);
+  else if (o.sel) r = explainLocal(o.sel.text, o.sel.app);
+  else if (/^(hi|hello|hey|yo)\b/.test(t)) r = "Good evening. What shall we build?";
+  else if (/who are you|your name|what are you/.test(t)) r = "I am VORMIR. I keep the lamp lit in this desktop, and I answer what I can.";
+  else if (/where am i|what app|what am i doing|context/.test(t)) {
+    r = CTX.app
+      ? `You are in ${APPS[CTX.app].title}. ` +
+        ({
+          terminal: "Type help to see commands. I can suggest one if you tell me what you want to do.",
+          notes: "Select some text and press Explain, or share a note and press Summarize.",
+          files: "Double-click a folder to enter it. Delete sends files to the Graveyard.",
+          music: "Press play. The tracks are synthesized live.",
+          calendar: "Click a day, then add a task with a due date.",
+          settings: "Wallpapers unlock as you explore.",
+          graveyard: "Restore a file, or bury it for good.",
+          syslog: "Every event of this session is written here."
+        }[CTX.app] || "")
+      : "You are on the desktop. Double-click an icon to begin.";
+  } else if (/which command|what command|how do i .*terminal|command (for|to)|terminal/.test(t)) {
+    r =
+      /which|what|how do i|for|to/.test(t) &&
+      /(list|show|read|view|delete|remove|folder|file|go to|enter|where|time|date|history|clear|open|log)/.test(t)
+        ? suggestCmd(q)
+        : "Terminal commands: help, ls, cd, pwd, cat, mkdir, touch, rm, echo, open, ask, clear, date, whoami, history, log. Tell me what you want to do and I will pick one.";
+  } else if (/delete|restore|graveyard|trash/.test(t)) {
+    r = "Deleted files are not gone. They rest in the Graveyard until you restore or bury them.";
+  } else if (/note|file|save/.test(t)) {
+    r = "Notes and My Files share one virtual disk, saved in this browser. Notes live in Documents/Notes.";
+  } else if (/idea|brainstorm/.test(t)) {
+    r =
+      "Three ideas for tonight:\n1. A to-do list where overdue tasks dim the lamp.\n2. A journal that only unlocks after midnight.\n3. A playlist built from the sounds of an empty church.";
+  } else if (/music|song|play/.test(t)) {
+    r = "Open Music Player for four original tracks, synthesized live. Press play to begin.";
+  } else if (/task|calendar|remind|due/.test(t)) {
+    r = "Calendar holds your tasks. Pick a day, add a task with a due date, and I will remind you while the Calendar is open.";
+  } else if (/remember|what happened|events|log/.test(t)) {
+    const e = S.log
+      .slice(-5)
+      .map(x => x.e)
+      .join(", ");
+    r = e ? "This is what I have kept: " + e + "." : "Nothing yet. The night is young.";
+  } else {
+    r =
+      'My wider mind is not connected right now, so I can only help with AFTERHOURS, terminal commands, selected text and notes you share. Try "give me ideas" or "which command lists files?".';
+  }
+
+  const f = S.set.persona === "mysterious" ? FLOUR[(q.length + r.length) % 4] : "";
+  return f ? r + "\n" + f : r;
+}
+
+let SMP;
+async function getSample() {
+  if (SMP === undefined) {
+    try {
+      SMP = window.claude && claude.use ? await claude.use("sample") : null;
+    } catch (e) {
+      SMP = null;
+    }
+    SMP = SMP || null;
+  }
+  return SMP;
+}
+
+const VM = { msgs: [], mode: "unknown", lastSec: false };
+
+async function vormirAsk(msgs, o) {
+  o = o || {};
+  const last = msgs[msgs.length - 1].content;
+  VM.lastSec = false;
+  if (!o.note && !o.sel) {
+    const sec = SECRETS.find(([r]) => r.test(last));
+    if (sec) {
+      VM.lastSec = true;
+      logEv("VORMIR_WHISPER");
+      return sec[1];
+    }
+  }
+
+  const s = await getSample();
+  if (!s) {
+    VM.mode = "offline";
+    return localReply(last, o);
+  }
+
+  const ev = S.log
+    .slice(-8)
+    .map(e => e.e)
+    .join(", ");
+  const ctx = `\n\n[OS CONTEXT, not from the user] active app: ${CTX.app ? APPS[CTX.app].title : "desktop"}; recent session events: ${
+    ev || "none"
+  }; hidden signs found: ${clueCount()} of 4.`;
+
+  const arr = msgs.map(m => ({ role: m.role, content: m.content }));
+  arr[0] = {
+    role: "user",
+    content:
+      BASE +
+      (STYLE[S.set.persona] || STYLE.normal) +
+      (o.terminal ? " This reply is shown in the terminal: keep it to 3 short lines." : "") +
+      ctx +
+      "\n\nConversation begins.\n\n" +
+      arr[0].content
+  };
+
+  const L = arr[arr.length - 1];
+  if (o.note) L.content += `\n\n[SHARED NOTE: ${o.note.name}]\n${o.note.text.slice(0, 6000)}\n[END NOTE]`;
+  if (o.sel) L.content += `\n\n[SELECTED TEXT from ${o.sel.app ? APPS[o.sel.app].title : "a window"}]\n${o.sel.text}\n[END SELECTED TEXT]`;
+
+  try {
+    const r = await s(arr, { cache: false, modelTier: "quick", onText: o.onText, signal: o.signal });
+    VM.mode = "online";
+    return (r.text || "").trim() || "...the line went quiet. Ask again.";
+  } catch (e) {
+    if (e && e.code === "rate_limited") return "The night is busy. Give me a moment and ask again.";
+    VM.mode = "offline";
+    return localReply(last, o);
+  }
+}
+
+function vormirSay(text) {
+  VM.msgs.push({ role: "assistant", content: text, sec: true });
+  logEv("VORMIR_SPOKE");
+  const w = [...wins.values()].find(x => x.app === "vormir");
+  if (w && w.api.refresh) {
+    w.api.refresh();
+    focusWin(w);
+  } else {
+    openApp("vormir");
+  }
+  toast("VORMIR: " + text);
+}
+
+/* Standalone Markdown AI chat interface */
+const VMSYS =
+  "You are VORMIR, a helpful, clear and friendly AI assistant. Answer in Markdown. Use fenced code blocks with a language tag for code. Be concise and accurate; ask a short clarifying question if the request is ambiguous.";
+
+async function vmAsk(msgs, o) {
+  const arr = msgs.filter(m => !m.err && m.content).map(m => ({ role: m.role, content: m.content }));
+  const s = await getSample();
+
+  const off = async () => {
+    VM.mode = "offline";
+    const txt =
+      "**I can't reach my language model right now** (offline mode), so I can't answer this properly.\n\n- Your chat is saved in the sidebar.\n- Press **Regenerate** to try again once the connection is back.";
+    let out = "";
+    for (let i = 0; i < txt.length; i += 4) {
+      if (o.signal && o.signal.aborted) throw new Error("aborted");
+      out = txt.slice(0, i + 4);
+      o.onText && o.onText({ text: out });
+      await new Promise(r => setTimeout(r, 14));
+    }
+    return txt;
+  };
+
+  if (!s) return off();
+  arr[0] = { role: "user", content: VMSYS + "\n\nConversation begins.\n\n" + arr[0].content };
+
+  try {
+    const r = await s(arr, { cache: false, modelTier: "quick", onText: o.onText, signal: o.signal });
+    VM.mode = "online";
+    return (r.text || "").trim() || "…";
+  } catch (e) {
+    if (o.signal && o.signal.aborted) throw e;
+    if (e && e.code === "rate_limited") throw new Error("Too many requests right now. Please try again in a moment.");
+    return off();
+  }
+}
+
+function copyText(tx, btn) {
+  const done = () => {
+    if (btn) {
+      const o = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => (btn.textContent = o), 1200);
+    }
+  };
+  try {
+    navigator.clipboard.writeText(tx).then(done, () => fb());
+  } catch (e) {
+    fb();
+  }
+  function fb() {
+    const a = h("textarea", { style: "position:fixed;opacity:0" });
+    a.value = tx;
+    document.body.append(a);
+    a.select();
+    try {
+      document.execCommand("copy");
+    } catch (e) {}
+    a.remove();
+    done();
+  }
+}
+
+function md(src) {
+  const inl = s =>
+    esc(s)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+      .replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>")
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+
+  const out = [];
+  src.split("```").forEach((p, i) => {
+    if (i % 2) {
+      const m = p.match(/^([\w+#.-]*)\n?([\s\S]*)$/);
+      const lang = m[1] || "code";
+      const code = m[2].replace(/\n$/, "");
+      out.push(
+        `<div class="cb"><div class="ch"><span>${esc(lang)}</span><button class="cpy" data-copy>Copy</button></div><pre><code>${esc(
+          code
+        )}</code></pre></div>`
+      );
+      return;
+    }
+
+    let list = null;
+    const fl = () => {
+      if (list) {
+        out.push(`<${list.t}>${list.i.join("")}</${list.t}>`);
+        list = null;
+      }
+    };
+
+    p.split("\n").forEach(l => {
+      let m;
+      if ((m = l.match(/^(#{1,3})\s+(.*)/))) {
+        fl();
+        const n = m[1].length + 2;
+        out.push(`<h${n}>${inl(m[2])}</h${n}>`);
+      } else if ((m = l.match(/^\s*[-*]\s+(.*)/))) {
+        if (!list || list.t !== "ul") {
+          fl();
+          list = { t: "ul", i: [] };
+        }
+        list.i.push(`<li>${inl(m[1])}</li>`);
+      } else if ((m = l.match(/^\s*\d+[.)]\s+(.*)/))) {
+        if (!list || list.t !== "ol") {
+          fl();
+          list = { t: "ol", i: [] };
+        }
+        list.i.push(`<li>${inl(m[1])}</li>`);
+      } else if ((m = l.match(/^>\s?(.*)/))) {
+        fl();
+        out.push(`<blockquote>${inl(m[1])}</blockquote>`);
+      } else if (/^---+$/.test(l.trim())) {
+        fl();
+        out.push("<hr>");
+      } else if (!l.trim()) {
+        fl();
+      } else {
+        fl();
+        out.push(`<p>${inl(l)}</p>`);
+      }
+    });
+    fl();
+  });
+
+  return out.join("");
+}
+
+const VSUG = [
+  ["CODE", "Write a Python function that reverses a linked list"],
+  ["EXPLAIN", "Explain how a CPU cache works, with a simple example"],
+  ["WRITE", "Draft a polite email asking my landlord to fix a leaking tap"],
+  ["PLAN", "Plan a 3-day study schedule for an exam on operating systems"]
+];
+
+APPS.vormir = {
+  title: "VORMIR",
+  short: "VORMIR AI",
+  icon: "ai",
+  w: 900,
+  h: 590,
+  single: true,
+  build(win, opts) {
+    if (!S.vchats) S.vchats = [];
+    let cur = S.vchats.find(c => c.id === S.vcur) || null;
+    let busy = false;
+    let ctl = null;
+    let liveMsg = null;
+
+    const root = h("div", { class: "vmx" });
+    const hist = h("div", { class: "vhist scroll" });
+    const log = h("div", { class: "vlog scroll", "aria-live": "polite" });
+    const stEl = h("span", { class: "st" });
+    const ta = h("textarea", { rows: 1, placeholder: "Message VORMIR…", "aria-label": "Message VORMIR" });
+    const sendB = h("button", { class: "vsend", "aria-label": "Send", html: icon("send") });
+
+    const side = h(
+      "aside",
+      { class: "vs" },
+      h("div", { class: "vbrand", html: sized("ai", 34, 26) + "<span>VORMIR</span>" }),
+      h(
+        "button",
+        {
+          class: "vnew",
+          onclick: () => {
+            newChat();
+            root.classList.remove("open");
+          },
+          html: icon("plus") + "<span>New chat</span>"
+        }
+      ),
+      h("div", { class: "vlbl" }, "RECENT"),
+      hist,
+      h("div", { class: "vfoot" }, "AFTERHOURS AI")
+    );
+
+    const menu = h("button", { class: "menu", "aria-label": "Chat history", onclick: () => root.classList.toggle("open") }, "☰");
+    const main = h(
+      "section",
+      { class: "vm2" },
+      h("div", { class: "vhd" }, menu, h("span", {}, cur ? cur.title : "New chat"), stEl),
+      log,
+      h("div", { class: "vcomp" }, h("div", { class: "vcb" }, ta, sendB), h("div", { class: "vnote" }, "VORMIR can make mistakes. Check important information."))
+    );
+
+    const hdT = $(".vhd span:nth-child(2)", main);
+    root.append(side, main);
+    win.body.append(root);
+
+    function save2() {
+      S.vcur = cur ? cur.id : null;
+      save();
+    }
+
+    function newChat() {
+      if (busy && ctl) ctl.abort();
+      cur = null;
+      S.vcur = null;
+      save();
+      render();
+      renderHist();
+      ta.focus();
+    }
+
+    function renderHist() {
+      hist.innerHTML = "";
+      if (!S.vchats.length) {
+        hist.append(h("div", { class: "vempty" }, "No chats yet"));
+        return;
+      }
+      S.vchats.forEach(c =>
+        hist.append(
+          h(
+            "div",
+            {
+              class: "vhi" + (cur && cur.id === c.id ? " on" : ""),
+              role: "button",
+              tabindex: 0,
+              onclick: () => {
+                if (busy && ctl) ctl.abort();
+                cur = c;
+                save2();
+                render();
+                renderHist();
+                root.classList.remove("open");
+              }
+            },
+            h("span", { class: "t" }, c.title),
+            h(
+              "button",
+              {
+                class: "x",
+                "aria-label": "Delete chat",
+                onclick: e => {
+                  e.stopPropagation();
+                  S.vchats = S.vchats.filter(x => x !== c);
+                  if (cur === c) cur = null;
+                  save2();
+                  render();
+                  renderHist();
+                }
+              },
+              "×"
+            )
+          )
+        )
+      );
+    }
+
+    function stat() {
+      stEl.textContent = VM.mode === "offline" ? "OFFLINE MODE" : "ONLINE";
+      hdT.textContent = cur ? cur.title : "New chat";
+    }
+
+    function msgEl(m, i, lastA) {
+      const a = m.role === "assistant";
+      const w = h("div", { class: "vmsg " + (a ? "a" : "u") });
+      if (!a) {
+        w.append(h("div", { class: "bd" }, m.content));
+        return w;
+      }
+      w.append(h("div", { class: "av", html: sized("ai", 24, 18) }));
+      const bd = h("div", { class: "bd" });
+
+      if (m.err) {
+        bd.append(h("div", { class: "verr" }, "⚠ " + m.err), h("div", { class: "vact" }, h("button", { onclick: () => regen() }, "Retry")));
+      } else {
+        if (!m.content && busy && m === liveMsg) {
+          bd.append(h("div", { class: "vdots" }, h("i"), h("i"), h("i")));
+        } else {
+          bd.innerHTML = md(m.content);
+          if (busy && m === liveMsg) bd.classList.add("vcur");
+        }
+        if (!(busy && m === liveMsg) && m.content) {
+          bd.append(
+            h(
+              "div",
+              { class: "vact" },
+              h("button", { onclick: e => copyText(m.content, e.target) }, "Copy"),
+              lastA ? h("button", { onclick: () => regen() }, "Regenerate") : null
+            )
+          );
+        }
+      }
+      w.append(bd);
+      return w;
+    }
+
+    function render() {
+      log.innerHTML = "";
+      stat();
+      if (!cur || !cur.msgs.length) {
+        log.append(h("div", { class: "vwel" }, h("div", { html: sized("ai", 92, 70) }), h("h2", {}, "VORMIR"), h("p", {}, "How can I help you tonight?"), h("span")));
+        return;
+      }
+      cur.msgs.forEach((m, i) => log.append(msgEl(m, i, i === cur.msgs.length - 1 && m.role === "assistant")));
+      log.scrollTop = 1e6;
+    }
+
+    function paintLive() {
+      const el = log.lastElementChild;
+      if (!el || !liveMsg) return;
+      const n = msgEl(liveMsg, 0, false);
+      log.replaceChild(n, el);
+      log.scrollTop = 1e6;
+    }
+
+    function setBusy(b) {
+      busy = b;
+      sendB.innerHTML = b ? '<span style="font-size:12px">■</span>' : icon("send");
+      sendB.setAttribute("aria-label", b ? "Stop" : "Send");
+      sendB.disabled = false;
+    }
+
+    async function run() {
+      liveMsg = { role: "assistant", content: "" };
+      cur.msgs.push(liveMsg);
+      setBusy(true);
+      render();
+      ctl = new AbortController();
+
+      try {
+        const r = await vmAsk(cur.msgs.slice(0, -1), {
+          signal: ctl.signal,
+          onText: ({ text: t }) => {
+            if (t) {
+              liveMsg.content = t;
+              paintLive();
+            }
+          }
+        });
+        liveMsg.content = r;
+      } catch (e) {
+        if (ctl.signal.aborted) {
+          if (!liveMsg.content) cur.msgs.pop();
+        } else {
+          liveMsg.err = (e && e.message) || "Something went wrong. Please try again.";
+        }
+      }
+
+      liveMsg = null;
+      setBusy(false);
+      save2();
+      render();
+      renderHist();
+    }
+
+    async function send(text) {
+      text = (text || "").trim();
+      if (!text) return;
+      if (busy) {
+        ctl && ctl.abort();
+        return;
+      }
+      if (!cur) {
+        cur = { id: uid(), title: text.slice(0, 38), msgs: [], t: Date.now() };
+        S.vchats.unshift(cur);
+        S.vcur = cur.id;
+      }
+      cur.msgs.push({ role: "user", content: text });
+      ta.value = "";
+      grow();
+      renderHist();
+      logEv("VORMIR_CHAT");
+      run();
+    }
+
+    function regen() {
+      if (busy || !cur) return;
+      while (cur.msgs.length && cur.msgs[cur.msgs.length - 1].role === "assistant") cur.msgs.pop();
+      if (!cur.msgs.length) return;
+      run();
+    }
+
+    function grow() {
+      ta.style.height = "auto";
+      ta.style.height = Math.min(130, ta.scrollHeight) + "px";
+    }
+
+    ta.addEventListener("input", grow);
+    ta.addEventListener("keydown", e => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        send(ta.value);
+      }
+    });
+    sendB.addEventListener("click", () => (busy ? ctl && ctl.abort() : send(ta.value)));
+    log.addEventListener("click", e => {
+      const b = e.target.closest("[data-copy]");
+      if (b) copyText(b.closest(".cb").querySelector("code").textContent, b);
+    });
+
+    const ro = window.ResizeObserver ? new ResizeObserver(() => root.classList.toggle("narrow", root.clientWidth < 620)) : null;
+    if (ro) ro.observe(root);
+
+    render();
+    renderHist();
+    setTimeout(() => ta.focus(), 40);
+
+    return {
+      open(o) {
+        if (o && o.note && S.fs[o.note]) {
+          ta.value = "Summarize this note:\n\n" + S.fs[o.note].content;
+          grow();
+          ta.focus();
+        }
+      },
+      refresh() {},
+      focus() {
+        ta.focus();
+      },
+      close() {
+        if (ro) ro.disconnect();
+        if (ctl) ctl.abort();
+      }
+    };
+  }
+};
