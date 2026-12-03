@@ -2,7 +2,7 @@
 
 **A Desktop After Dark.**
 
-![AFTERHOURS OS desktop with the yard wallpaper](assets/wallpapers/yard.jpg)
+![AFTERHOURS OS desktop with the yard wallpaper](docs/screenshots/desktop.jpg)
 
 You sit down at someone else's computer, a little after midnight. It is already switched on. There are the usual things: a file browser, a notes app, a terminal, a calendar, a music player. The wallpaper is a photograph of a yard, and one of the figures in it was not there in the original. The last person to use this machine, a guest account called GUEST_013, noticed it too. Their session stops partway through.
 
@@ -16,6 +16,7 @@ Everything is plain HTML, CSS and JavaScript. No build step, no framework, no np
 
 ## Contents
 
+- [Screenshots](#screenshots)
 - [Quick start](#quick-start)
 - [What is in the desktop](#what-is-in-the-desktop)
 - [Applications](#applications)
@@ -27,6 +28,18 @@ Everything is plain HTML, CSS and JavaScript. No build step, no framework, no np
 - [Using it](#using-it)
 - [Documentation and tests](#documentation-and-tests)
 - [Credits and licence](#credits-and-licence)
+
+---
+
+## Screenshots
+
+Taken from the running site at 1440×900.
+
+| | |
+|---|---|
+| ![Boot screen](docs/screenshots/boot.jpg)<br>Boot screen | ![Terminal](docs/screenshots/terminal.jpg)<br>Terminal |
+| ![VORMIR chat in offline mode](docs/screenshots/vormir.jpg)<br>VORMIR, offline mode | ![CHESS.EXE](docs/screenshots/chess.jpg)<br>CHESS.EXE |
+| ![My Files](docs/screenshots/files.jpg)<br>My Files | ![Music Player](docs/screenshots/music.jpg)<br>Music Player |
 
 ---
 
