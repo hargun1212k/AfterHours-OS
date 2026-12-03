@@ -169,15 +169,19 @@ function setupTaskbar() {
     e.stopPropagation();
     togglePop("#volp", p => {
       p.innerHTML = "";
+      const pct = h("span", { class: "muted" }, Math.round(S.set.vol * 100) + "%");
       const r = h("input", {
         type: "range",
         min: 0,
         max: 100,
         value: Math.round(S.set.vol * 100),
         "aria-label": "Volume",
-        oninput: ev => setVol(ev.target.value / 100)
+        oninput: ev => {
+          setVol(ev.target.value / 100);
+          pct.textContent = ev.target.value + "%";
+        }
       });
-      p.append(h("div", { class: "row" }, "Volume", h("span", { class: "muted" }, Math.round(S.set.vol * 100) + "%")), r);
+      p.append(h("div", { class: "row" }, "Volume", pct), r);
     });
   };
 

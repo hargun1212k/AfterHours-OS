@@ -1,34 +1,46 @@
-# CHESS.EXE — Tasks
+# Implementation Plan
 
-Retrospective. Ticks come from the code and `docs/QA_REPORT.md`.
+Retrospective list. Ticks come from the code and `docs/QA_REPORT.md`, not from a task runner.
 
-## Built
+- [x] 1. Rules engine
+  - FEN, move generation, legality, SAN, repetition and draw rules in `chess-engine.js`.
+  - _Requirements: C4, C5, C6_
 
-- [x] Rules engine, FEN, SAN, repetition and draw rules (`chess-engine.js`).
-- [x] AI with three levels; search in a Web Worker with fallback.
-- [x] Interface: menus, panels, board, history, captured pieces, status, dialogs.
-- [x] Promotion dialog; draw claim and draw offer handling; resign confirmation.
-- [x] Persistence of preferences only.
-- [x] Registration, desktop icon, Start menu and palette entry, taskbar button.
-- [x] Styling and the worn-board look; resizing; narrow and phone layouts.
-- [x] Captured-pieces and history boxes scroll.
-- [x] Esc closes Help and About; preferences keep saving after the first sound effect (two bugs fixed).
+- [x] 2. Computer opponent
+  - Three levels. Search runs in a Web Worker built from a Blob, with a main-thread fallback.
+  - _Requirements: C2, C10_
 
-## Verified
+- [x] 3. Interface
+  - Menus, panels, board, history, captured pieces, status, promotion dialog, draw claim and offer handling, resign confirmation.
+  - _Requirements: C1, C3, C7, C8, C9, I1_
 
-- [x] Engine move counts match published figures (start position depths 1-5, five other positions).
-- [x] 18 engine games replayed in python-chess: no illegal moves, no result disagreements (reduced time budget).
-- [x] Four full browser games against Easy, Medium and Hard (White) and Medium (Black), all ended in checkmate; replayed in python-chess.
-- [x] Two-player, special rules, draws, undo, restart, flip, resign, draw offers.
-- [x] Window controls, taskbar button, resize, 390x800 / 900x600 / 1920x1080, captured-pieces scrolling (injected pieces).
+- [x] 4. Integration
+  - Registration, desktop icon, Start menu and palette entries, taskbar button, preferences saved in `S.chess`, no story state touched.
+  - _Requirements: I3, I4, I5, I8, I9_
 
-## Open
+- [x] 5. Styling and layout
+  - Worn-board look, resizing, narrow and phone layouts, scrolling captured-pieces and history boxes.
+  - _Requirements: I2, I6, I7_
 
-- [ ] Rerun the full gameplay suite after the latest interface changes. **Not done.**
-- [ ] A game that the human wins, and one that the human loses on purpose. The test player never won.
-- [ ] Hard level against a stronger independent engine, to say anything about its real strength.
-- [ ] Arrow-key navigation on the board. **NOT TESTED.**
-- [ ] Drag the captured-pieces scrollbar thumb. **NOT TESTED.**
-- [ ] The main-thread fallback for the search. **NOT TESTED.**
-- [ ] Firefox and Safari. **NOT TESTED.**
-- [ ] Real sound. **NOT TESTED.**
+- [x] 6. Bugs fixed
+  - Help and About now close with Esc. Preferences keep saving after the first sound effect.
+  - _Requirements: I8, I10_
+
+- [x] 7. Verified
+  - [x] 7.1 Engine move counts match published figures.
+  - [x] 7.2 18 engine games replayed in python-chess with no illegal moves (reduced time budget).
+  - [x] 7.3 Four full browser games against the computer, all ended in checkmate, replayed in python-chess.
+  - [x] 7.4 Two-player, special rules, draws, undo, restart, flip, resign and draw offers.
+  - [x] 7.5 Window controls, taskbar button, resizing, three viewport sizes, captured-pieces scrolling with injected pieces.
+
+- [ ] 8. Rerun the full gameplay suite after the latest interface changes
+  - Not done.
+
+- [ ] 9. A game the human wins and one the human loses on purpose
+  - The test player never won.
+
+- [ ] 10. Hard level against a stronger independent engine
+  - Needed before saying anything about its real strength.
+
+- [ ] 11. Not yet tested
+  - Arrow-key navigation, dragging the captured-pieces scrollbar thumb, the main-thread search fallback, Firefox, Safari and real sound. All NOT TESTED.

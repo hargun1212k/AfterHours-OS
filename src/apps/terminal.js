@@ -13,6 +13,7 @@ APPS.terminal = {
   build(win) {
     let cwd = "root";
     let hi = S.hist.length;
+    let draft = ""; /* what was typed before the first ArrowUp, restored by ArrowDown */
 
     const out = h("div", { class: "term scroll" });
     const inp = h("input", {
@@ -332,10 +333,13 @@ APPS.terminal = {
         run(v);
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        if (hi > 0) inp.value = S.hist[--hi] || "";
+        if (hi > 0) {
+          if (hi === S.hist.length) draft = inp.value;
+          inp.value = S.hist[--hi] || "";
+        }
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
-        inp.value = hi < S.hist.length - 1 ? S.hist[++hi] : ((hi = S.hist.length), "");
+        inp.value = hi < S.hist.length - 1 ? S.hist[++hi] : ((hi = S.hist.length), draft);
       } else if (e.key === "Tab") {
         e.preventDefault();
         const w = inp.value.split(" ").pop().toLowerCase();

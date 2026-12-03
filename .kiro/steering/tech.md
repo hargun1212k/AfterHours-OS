@@ -10,7 +10,7 @@ Describes the code as it is. When this file and the source disagree, the source 
 
 Vanilla HTML5, CSS3 and JavaScript (ES2020). No build step, bundler, framework or npm. `index.html` loads stylesheets and `defer` scripts directly. Scripts are classic scripts sharing one global scope, not ES modules. This is intentional and must be preserved.
 
-Runtime requirements: a modern browser, Canvas 2D, Web Audio, `localStorage`, Web Workers (chess), optionally `SpeechSynthesis` and the Kiro/ACP runtime (`window.claude`). Fonts come from a Google Fonts stylesheet link. There is no service worker.
+Runtime requirements: a modern browser, Canvas 2D, Web Audio, `localStorage`, Web Workers (chess), optionally `SpeechSynthesis` and the Kiro/ACP runtime (`window.claude`). Fonts come from a Google Fonts stylesheet link. A network-first service worker (`sw.js`) is registered on http(s) only.
 
 Serve the folder over HTTP for development: `python -m http.server 8080` from the repository root (matches `.vscode/launch.json`). Opening `index.html` from disk has not been tested.
 
@@ -19,7 +19,8 @@ Serve the folder over HTTP for development: `python -m http.server 8080` from th
 ```
 AfterHours-OS/
 ├── index.html              Entry point: DOM shell, stylesheet and script tags.
-├── manifest.json           Web app manifest (icon is yard.jpg; no service worker).
+├── manifest.json           Web app manifest (192 and 512 px PNG icons).
+├── sw.js                   Service worker: network-first, cache is a fallback only. Relative paths.
 ├── LICENSE                 MIT.
 ├── README.md
 ├── docs/                   QA_REPORT.md, TESTING_CHECKLIST.md, KIRO_WORKFLOW.md
@@ -31,7 +32,7 @@ AfterHours-OS/
 │   ├── effects.css         Atmosphere only: fog, flicker, eyes, flyby bat, trail.
 │   └── theme.css           Final visual layer: palette, typography, ROOM_013, VORMIR.
 ├── assets/
-│   ├── icons/start.png
+│   ├── icons/start.png, app-icon-192.png, app-icon-512.png (web app icons)
 │   ├── icons/desktop/      Raster icons: calendar, files, graveyard, music, notes, settings, terminal, vormir.
 │   ├── icons/taskbar/      Raster icons: same set without graveyard.
 │   └── wallpapers/         yard.jpg (with the woman), yard-empty.jpg (after the ending; also ROOM_013 background).
@@ -198,9 +199,8 @@ Two files, split so the rules can be tested without a browser.
 
 ## Known gaps in the code (documented, not hidden)
 
-- The command palette's "Minimise all windows" sets the `.min` class directly instead of calling `minWin()`.
-- `Alt+M` opens the Music Player; there is no keyboard shortcut for minimise-all.
-- No service worker; the manifest icon is the wallpaper JPEG.
+- There is no keyboard shortcut for minimise-all (`Alt+M` opens the Music Player). The command palette entry does it.
+- Offline reload through the service worker has not been tested.
 - VORMIR's `normal` persona has no UI.
 - `echo` does not redirect to files.
 

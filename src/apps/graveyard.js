@@ -26,6 +26,7 @@ APPS.graveyard = {
             return;
           }
           a.forEach(n => fsPurge(n.id));
+          blip(55, 0.5, "sine", 0.08);
           sure = false;
           empty.textContent = "Empty graveyard";
           toast("The graveyard is quiet again.");
@@ -77,13 +78,24 @@ APPS.graveyard = {
               {
                 class: "btn sm",
                 onclick: () => {
+                  sfx.click();
                   fsRestore(n.id);
                   toast(n.name + " has returned.");
                 }
               },
               "Restore"
             ),
-            h("button", { class: "btn sm danger", onclick: () => fsPurge(n.id) }, "Bury")
+            h(
+              "button",
+              {
+                class: "btn sm danger",
+                onclick: () => {
+                  sfx.err();
+                  fsPurge(n.id);
+                }
+              },
+              "Bury"
+            )
           )
         )
       );

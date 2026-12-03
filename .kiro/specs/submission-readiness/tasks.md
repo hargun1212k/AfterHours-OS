@@ -1,74 +1,69 @@
-# Submission Readiness — Tasks
+# Implementation Plan
 
-## Status Key
-- `[ ]` Not started
-- `[>]` In progress
-- `[x]` Complete
+Ticks come from checking the code and the repository, not from a task runner. Tasks that need a live deployment, other browsers or a screen recording cannot be done from the working tree and stay open with a note.
 
-Ticks below were set by checking the code and repository during the documentation pass, not by running a task runner.
+- [x] 1. Error boundary in `openApp()`
+  - `build()` runs inside try/catch; on failure the window shows an error panel and `win.api` is `{}`.
+  - _Requirements: E3.1_
 
----
+- [x] 2. Storage-full notice
+  - `lsSet` falls back to memory and shows a one-time toast.
+  - _Requirements: E3.2_
 
-## Wave 1 — Essential fixes (independent, can run concurrently)
+- [x] 3. `roundRect` polyfill
+  - Added at the top of `src/apps/room013.js`.
+  - _Requirements: E2.2_
 
-- [x] **T1** `windows.js` — Wrap `A.build(win, opts)` in `openApp()` with a try/catch. On error, populate `win.body` with a styled error message and log to console. Set `win.api = {}` to prevent downstream null-reference errors. *(E3.1)*
+- [x] 4. README
+  - Rewritten with the project description, run instructions, features, structure, credits and licence.
+  - Still to do: replace the wallpaper image with a real screenshot, and add the live URL.
+  - _Requirements: E5.1, R1.1, R1.2, R1.3_
 
-- [x] **T2** `store.js` — Add a session-once toast notification inside the `lsSet` catch block when localStorage is full. Queue the notification with a flag to avoid repeat toasts in the same session. *(E3.2)*
+- [x] 5. `.gitignore`
+  - Ignores OS files, editor folders and Node leftovers. `.kiro/` and `docs/` are tracked.
+  - _Requirements: E5.2_
 
-- [x] **T3** `src/apps/room013.js` (the story directory proposed in the story-architecture spec does not exist) — Add a `roundRect` polyfill at the top of the file for browsers that do not support it natively. *(E2.2)*
+- [x] 6. Secrets audit
+  - A scan found no keys or tokens. It was repeated before the GitHub sync with the same result.
+  - _Requirements: E5.3_
 
-- [x] **T4** Write `README.md` at the repository root. Include: project name, one-sentence description, screenshot placeholder (or actual screenshot), live demo link, local run instructions, brief feature list (no story spoilers), Kiroween 2026 credit, font attributions. *(E5.1, R1.1, R1.2, R1.3)*
+- [ ] 7. Deploy to a public static host
+  - Not done and not part of the GitHub sync. Needs an account and a decision on the host.
+  - _Requirements: E1.1, E1.2_
 
----
+- [ ] 8. Check social previews on the live URL
+  - Open Graph and Twitter tags are in `index.html`. They have not been checked with a platform debugger, and `og:image` is a relative path that platforms may need as an absolute URL once the URL is known.
+  - _Requirements: E6.1, E6.2, E6.3_
 
-## Wave 2 — Repository and deployment (depends on T4)
+- [ ] 9. Put the live URL and a screenshot in the README
+  - Blocked on task 7.
+  - _Requirements: E5.1_
 
-- [x] **T5** Review and update `.gitignore`. Ensure it excludes `.DS_Store`, `Thumbs.db`, `desktop.ini` and any editor-specific directories. Ensure it does not exclude `.kiro/` (the steering and spec files should be tracked). *(E5.2)*
+- [ ] 10. Browser compatibility
+  - [x] 10.1 Chrome: tested in headless Chrome only (`docs/QA_REPORT.md`).
+  - [ ] 10.2 Firefox. NOT TESTED.
+  - [ ] 10.3 Safari. NOT TESTED.
+  - [ ] 10.4 Mobile devices (iOS Safari, Chrome Android). NOT TESTED. Layout at 390x800 was checked in desktop Chrome.
+  - _Requirements: E2.1, E2.2, E2.3_
 
-- [x] **T6** Audit the repository for any committed secrets or credentials (API keys, tokens). Grep for patterns: `sk-`, `Bearer `, `password =`, `secret =`. Confirm none exist. *(E5.3)*
+- [x] 11. Service worker
+  - `sw.js` caches the app shell and serves network-first, so reloads always get new code and the cache is only a fallback. Paths are relative so a sub-folder deployment works. Registered from `index.html` on http(s) only.
+  - Checked: the worker registers and the page loads with no console errors. Offline reload was not exercised, so offline behaviour is NOT TESTED.
+  - _Requirements: R4.1, R4.2_
 
-- [ ] **T7** Deploy to a public static host (GitHub Pages, Netlify or Vercel). Record the live URL. *(E1.1, E1.2)*
+- [x] 12. PWA icons
+  - `assets/icons/app-icon-192.png` and `app-icon-512.png` drawn to match the chess icon, referenced in `manifest.json`.
+  - Installing the app was not tested.
+  - _Requirements: R3.1_
 
----
+- [ ] 13. Demo recording
+  - A 60 to 90 second recording that does not show the ending. Not made.
+  - _Requirements: R2.1_
 
-## Wave 3 — Social sharing (depends on T7)
-
-- [ ] **T8** Verify Open Graph and Twitter Card tags render correctly. Use the [Open Graph debugger](https://developers.facebook.com/tools/debug/) or [Twitter Card validator](https://cards-dev.twitter.com/validator) with the live URL. If the yard.jpg crop looks poor at 1200×630, create `assets/social-preview.jpg` and update the `og:image` and `twitter:image` tags in `index.html`. *(E6.1, E6.2, E6.3)*
-
-- [ ] **T9** Update `README.md` with the actual live URL. Add a real screenshot if one was not included in T4. *(E5.1)*
-
----
-
-## Wave 4 — Browser compatibility testing
-
-- [ ] **T10** Test in Chrome (latest) — boot, desktop, all apps, full story progression, VORMIR online and offline. Record any issues. *(E2.1)*
-
-- [ ] **T11** Test in Firefox (latest) — same as T10. Specifically verify: canvas filters, `roundRect` (now polyfilled), SpeechSynthesis (may be unsupported — verify graceful failure). *(E2.2)*
-
-- [ ] **T12** Test in Safari (latest) — same as T10. Specifically verify: AudioContext user-gesture requirement, SpeechSynthesis, localStorage, CSS `border-image`. *(E2.3)*
-
-- [ ] **T13** Test on mobile (iOS Safari and Chrome Android) — boot, desktop icons, at least three applications, taskbar. Verify `body.has-win` icon hiding works, windows are full-screen, touch events work for hotspots and icons. *(E2.1, E2.3)*
-
----
-
-## Wave 5 — Recommended improvements (after essentials are done)
-
-- [ ] **T14** Create a service worker (`sw.js`) caching all static assets. Register it in `index.html`. Test: open the app, go offline, reload — verify the desktop loads from cache. *(R4.1, R4.2)*
-
-- [ ] **T15** Create PNG icon assets for the PWA manifest: `assets/icons/app-icon-192.png` and `assets/icons/app-icon-512.png`. Update `manifest.json` to reference them with correct `sizes` values. *(R3.1)*
-
-- [ ] **T16** Prepare a 60–90 second screen recording demonstrating: boot sequence, desktop exploration, one clue discovery, the music player. Do not reveal the ending or the decode command. *(R2.1)*
-
----
-
-## Final checklist before submission
-
-- [ ] Live URL is accessible from an incognito/private browser window.
-- [ ] Live URL is HTTPS with no mixed-content warnings.
-- [ ] Open Graph preview shows correct title, description and image.
-- [ ] GitHub repository is public.
-- [ ] README is complete with live URL and screenshot.
-- [ ] No secrets or API keys in the repository.
-- [ ] The experience works in Chrome and Firefox at minimum.
-- [ ] VORMIR functions in both online and offline modes.
-- [ ] The complete story is reachable (intro → clues → lamp → decode → recording → ROOM_013 → ending).
+- [ ] 14. Final pre-submission check
+  - Live URL opens in a private window over HTTPS.
+  - Social preview shows the right title, description and image.
+  - Repository is public.
+  - Works in Chrome and Firefox.
+  - VORMIR works online and offline.
+  - The full story is reachable.

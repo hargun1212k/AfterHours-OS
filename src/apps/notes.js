@@ -159,6 +159,7 @@ APPS.notes = {
       if (!n) return;
       clearTimeout(svT);
       svT = 0;
+      sfx.err();
       fsDelete(cur);
       toast(n.name + " moved to the Graveyard.");
     }

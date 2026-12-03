@@ -199,7 +199,7 @@ CHESS.EXE is deliberately a little different from the other apps: it has its own
 - **`localStorage`** for all persistence, with an in-memory fallback if storage is unavailable or full.
 - **Kiro/ACP runtime** (`window.claude.use("sample")`), optional, for VORMIR's online replies.
 - **Google Fonts** (stylesheet link) for typography.
-- **Web App Manifest** (`manifest.json`) so the page can be installed. There is no service worker, so it is not usable offline once closed.
+- **Web App Manifest** (`manifest.json`) with PNG icons, and a small service worker (`sw.js`). The worker is network-first: a normal reload always fetches the newest files, and the cache is only a fallback if the network is gone. The offline fallback has not been tested.
 
 There are no runtime dependencies beyond the browser and the font stylesheet.
 
@@ -211,11 +211,14 @@ There are no runtime dependencies beyond the browser and the font stylesheet.
 AfterHours-OS/
 ├── index.html                 Entry point: DOM shell, stylesheet and script tags
 ├── manifest.json              Web app manifest
+├── sw.js                      Service worker (network-first, offline fallback)
 ├── LICENSE                    MIT
 ├── README.md
 ├── assets/
 │   ├── icons/
 │   │   ├── start.png          Start button emblem
+│   │   ├── app-icon-192.png   App icons for the web app manifest
+│   │   ├── app-icon-512.png
 │   │   ├── desktop/           Desktop icon art (calendar, files, graveyard, music,
 │   │   │                      notes, settings, terminal, vormir)
 │   │   └── taskbar/           Taskbar icon art (same set, minus graveyard)

@@ -13,16 +13,16 @@ Written as a plan during an early audit and reviewed against the source during t
 | Requirement | State |
 |---|---|
 | R1.1, R1.2, R1.4, R1.5 | Implemented. Alt+W, drag boundary and minimise/restore were tested. |
-| R1.3 Minimise-all shortcut | **Not implemented.** `Alt+M` opens the Music Player. The palette entry exists but bypasses `minWin()`. |
+| R1.3 Minimise-all | Implemented through the command palette (it now calls `minWin()`). No keyboard shortcut: `Alt+M` opens the Music Player. Checked in a browser. |
 | R2.1, R2.3 | Implemented. Pinned and unpinned taskbar behaviour was tested. |
-| R2.2 Taskbar overflow | **Not implemented** (`#tasks` is still `flex:none`). |
+| R2.2 Taskbar overflow | Implemented. Checked with 11 windows open. |
 | R3.1 to R3.5 | Implemented. "Ask VORMIR" from Notes and offline replies were tested; the 200 ms timing and selected-text explanation were not. |
-| R4.1 Destructive-action sounds | **Not implemented.** |
+| R4.1 Destructive-action sounds | Implemented (Restore, Bury, Empty graveyard, Notes delete). Behaviour checked; sounds not heard. |
 | R4.2 Toast duration | Implemented (3.8 s). |
-| R4.3 Live volume label | **Not implemented** in the tray popup. |
+| R4.3 Live volume label | Implemented in the tray popup. Checked while dragging. |
 | R4.4 Ambient on entry | Implemented, not tested (no audio in the test browser). |
 | R5.1 Tab completion | Implemented, not tested. |
-| R5.2 Draft restore | **Not implemented.** |
+| R5.2 Draft restore | Implemented. Checked in a browser. |
 | R5.3, R5.4 | Implemented and tested (suggestion, scrolling output). |
 | R6.1 Mobile icon hiding | Implemented and tested at 390x800. |
 | R6.2 Focus outlines | Defined in CSS, not tested. |

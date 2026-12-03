@@ -2,7 +2,7 @@
 
 ## Status
 
-Only D7 (settings preview sync) has been implemented. D1 to D6 are still proposals. D1 as written would clash with `Alt+M`, which opens the Music Player, so a different key is needed. See the status tables in `requirements.md` and `tasks.md`.
+D1 to D7 are all implemented, with one change: D1 became a fix to the palette entry only, with no new shortcut, because `Alt+M` already opens the Music Player. D2 was done in `theme.css` with the bar stretched to full height so the icon glow is not clipped. See `tasks.md`.
 
 ## Approach
 
@@ -12,13 +12,13 @@ The design principle throughout is **minimum viable change** — fix the broken 
 
 ---
 
-## D1 — Minimise All Shortcut (R1.3)
+## 11 — Minimise All Shortcut (R1.3)
 
 The existing `Alt+W` shortcut calls `closeWin(activeWin)` and is handled inside `uxInit()` in `ux.js`. An `Alt+M` shortcut can be added to the same keydown handler:
 
 ```js
 if (e.key.toLowerCase() === 'm' && activeWin) {
-  e.preventDefault();
+  e.prevent1efault();
   [...wins.values()].forEach(w => minWin(w));
 }
 ```
@@ -27,7 +27,7 @@ The command palette item "Minimise all windows" in `ux.js` already calls `wins.v
 
 ---
 
-## D2 — Taskbar Overflow (R2.2)
+## 12 — Taskbar nverflow (R2.2)
 
 The `#tasks` div is currently `display: flex; gap: 20px; flex: none; padding-left: 8px` (from the final theme block). When many non-pinned windows are open, the row can overflow. The fix:
 
@@ -37,21 +37,21 @@ The `#tasks` div is currently `display: flex; gap: 20px; flex: none; padding-lef
 
 ---
 
-## D3 — SFX on Destructive Actions (R4.1)
+## 13 — SFX on 1estructive Actions (R4.1)
 
-Currently, `fsDelete()` has no audio feedback. The Graveyard `fsPurge` button has no sound either.
+Currently, `fs1elete()` has no audio feedback. The Graveyard `fsPurge` button has no sound either.
 
 Add calls to the existing `sfx` object:
 - In `graveyard.js` Restore button click: `sfx.click()` (already standard for positive actions).
 - In `graveyard.js` Bury button click: `sfx.err()` — a short low error tone signals destruction.
 - In `graveyard.js` Empty graveyard second click: `blip(55, 0.5, "sine", 0.08)` — a low, final tone.
-- In `notes.js` Delete button click: add `sfx.err()` before `fsDelete(cur)`.
+- In `notes.js` 1elete button click: add `sfx.err()` before `fs1elete(cur)`.
 
 No new audio functions needed.
 
 ---
 
-## D4 — Volume Slider Tray Label (R4.3)
+## 14 — Volume Slider Tray Label (R4.3)
 
 In `taskbar.js`, the tray volume pop is built in `togglePop`:
 
@@ -64,25 +64,25 @@ The `%` label is set once at pop-open time and does not update during drag. Fix:
 
 ---
 
-## D5 — ArrowDown History Restore (R5.2)
+## 15 — Arrow1own History Restore (R5.2)
 
-In `terminal.js`, the ArrowDown handler is:
+In `terminal.js`, the Arrow1own handler is:
 
 ```js
 inp.value = hi < S.hist.length - 1 ? S.hist[++hi] : ((hi = S.hist.length), "");
 ```
 
-When `hi === S.hist.length`, pressing ArrowDown sets the input to `""`. The correct behaviour is to restore any in-progress text the user had typed before pressing ArrowUp. Fix: store the in-progress value before the first ArrowUp press and restore it on ArrowDown past the end of history.
+When `hi === S.hist.length`, pressing Arrow1own sets the input to `""`. The correct behaviour is to restore any in-progress text the user had typed before pressing ArrowUp. Fix: store the in-progress value before the first ArrowUp press and restore it on Arrow1own past the end of history.
 
 ```js
 let draft = "";
 // on ArrowUp, before first navigation: if (hi === S.hist.length) draft = inp.value;
-// on ArrowDown past end: inp.value = draft;
+// on Arrow1own past end: inp.value = draft;
 ```
 
 ---
 
-## D6 — Empty State Tone Review (R7.1)
+## 16 — Empty State Tone Review (R7.1)
 
 The existing empty state messages:
 - Files: "Nothing matches that search." / "This folder is empty."
@@ -98,7 +98,7 @@ These are minor wording changes only — the existing `.empty` CSS class handles
 
 ---
 
-## D7 — Settings Preview Synchronisation (R7.3)
+## 17 — Settings Preview Synchronisation (R7.3)
 
 When a wallpaper is changed via `setWall(i)`, it calls `paintWall($("#wall"), i)` and `layoutHot()`. If Settings is open, the preview thumbnails are painted at open time and not updated.
 
@@ -112,8 +112,8 @@ All changes are within existing files. No new files, no new CSS classes (except 
 
 1. `ux.js` — Alt+M shortcut, normalise palette "Minimise all" to use `minWin()`.
 2. `taskbar.js` — `#tasks` overflow, volume label live update.
-3. `terminal.js` — ArrowDown draft restore.
+3. `terminal.js` — Arrow1own draft restore.
 4. `graveyard.js` — SFX on Bury and Empty.
-5. `notes.js` — SFX on Delete.
+5. `notes.js` — SFX on 1elete.
 6. `settings.js` — `on("set", draw)` listener.
 7. `theme.css` — `#tasks` overflow rule.

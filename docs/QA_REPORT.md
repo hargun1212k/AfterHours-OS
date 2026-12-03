@@ -259,4 +259,24 @@ These were not run and must not be read as passing.
 - VORMIR has a `normal` persona in the code but no setting to select it.
 - The terminal's `echo` does not redirect output to a file.
 - Console messages seen: a `favicon.ico` 404 (there is no favicon, and this predates the work) and, in headless runs, an `AudioContext` device notice.
-- All work since the first two commits is uncommitted in the working tree at the time of writing, including `.kiro/`, `manifest.json` and the two chess files.
+- The main body of work was committed to GitHub afterwards (`c77ad1e`). The follow-up changes in section 10 are in the commit after it.
+
+## 10. Follow-up changes after this report
+
+After sections 1 to 9 were written, the remaining items from the early audit and the submission plan were done, and each was checked in headless Chrome with real clicks and key presses (same method as section 2; the test server was stopped afterwards).
+
+| Change | Check | Result |
+|---|---|---|
+| Command palette "Minimise all windows" now calls `minWin()` | Opened three windows, ran the palette entry | PASS: every window minimised, no active glow left on the taskbar |
+| Tray volume label follows the slider | Dragged the slider across its range | PASS: label, slider value and `S.set.vol` agree |
+| Terminal restores the unfinished command on ArrowDown | Typed text, ArrowUp, ArrowDown | PASS |
+| Taskbar with many windows (`#tasks` can shrink, full-height) | 11 apps open at once | PASS: 11 buttons, tray not pushed, no page overflow |
+| Graveyard Bury and Empty graveyard | Real clicks on the buttons | PASS: Bury purges; Empty needs two clicks and then empties. Sounds not heard. |
+| Notes Delete | Created a note and deleted it | PASS |
+| Service worker `sw.js` | Loaded the page and asked for the registration | PASS: it registers. Offline reload NOT TESTED. |
+| PWA icons and manifest | Fetched the manifest and both PNGs | PASS: both icons are served (HTTP 200). Install NOT TESTED. |
+| Inline favicon | Console after load | PASS: no `favicon.ico` 404 any more |
+
+Two of these checks failed in the first run (Bury and Notes Delete) and passed when rerun with the target element confirmed to be uncovered, so the failures came from the test script.
+
+The Bury and Empty graveyard buttons and the Notes Delete button from the NOT TESTED list in section 8 have now been exercised once each. The rest of that list is unchanged.

@@ -803,7 +803,10 @@ body {
   display:flex;
   gap:20px;
   align-items:center;
-  flex:none;
+  align-self:stretch;
+  flex:0 1 auto;
+  min-width:0;
+  overflow:hidden;
   padding-left:8px
 }
 

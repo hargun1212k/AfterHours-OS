@@ -3,14 +3,21 @@
   "short_name": "AFTERHOURS",
   "description": "A haunted desktop that lives in your browser.",
   "start_url": ".",
+  "scope": ".",
   "display": "standalone",
   "background_color": "#050403",
   "theme_color": "#050403",
   "icons": [
     {
-      "src": "assets/wallpapers/yard.jpg",
-      "sizes": "any",
-      "type": "image/jpeg",
+      "src": "assets/icons/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any"
     }
   ]

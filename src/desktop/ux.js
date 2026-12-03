@@ -47,7 +47,7 @@ function palette() {
     { n: "Ask VORMIR", k: "AI", f: () => openApp("vormir") },
     { n: "New note", k: "NOTE", f: () => openApp("notes") },
     { n: "Close all windows", k: "WIN", f: () => [...wins.values()].forEach(closeWin) },
-    { n: "Minimise all windows", k: "WIN", f: () => [...wins.values()].forEach(w => w.el.classList.add("min")) }
+    { n: "Minimise all windows", k: "WIN", f: () => [...wins.values()].forEach(minWin) }
   ];
 
   let sel = 0;

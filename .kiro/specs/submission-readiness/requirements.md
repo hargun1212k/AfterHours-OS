@@ -21,8 +21,8 @@
 | E6.3 Preview image | Uses `yard.jpg`. Crop not checked. |
 | R1 README screenshot | The README shows the wallpaper, not a screenshot with windows open. Replace it when one exists. |
 | R2 Demo recording | Not made. |
-| R3 PWA icons | Not done. `manifest.json` uses `yard.jpg`. |
-| R4 Offline / service worker | Not done. VORMIR's offline mode is done. |
+| R3 PWA icons | Done: 192 and 512 px PNGs in `assets/icons/`, referenced in `manifest.json`. Installing was not tested. |
+| R4 Offline / service worker | `sw.js` added (network-first, relative paths, http(s) only). It registers and the page loads cleanly; an offline reload was not tested. VORMIR's offline mode is done. |
 
 ---
 

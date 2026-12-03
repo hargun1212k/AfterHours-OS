@@ -159,5 +159,14 @@
 
   <!-- Bootstrap -->
   <script defer src="src/main.js"></script>
+
+  <!-- Offline fallback (network-first, see sw.js). Only on http(s). -->
+  <script>
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").catch(function () {});
+      });
+    }
+  </script>
 </body>
 </html>
