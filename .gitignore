@@ -25,3 +25,5 @@ yarn-error.log*
 
 # Windows image file caches
 *.lnk
+.vercel
+.env*
