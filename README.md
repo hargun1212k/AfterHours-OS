@@ -40,10 +40,6 @@ cd AfterHours-OS
 python -m http.server 8080
 ```
 
-Open <http://localhost:8080> in Chrome or Edge. Leave the terminal window running for as long as you are using the app. Closing it stops the server and the page will stop loading new files.
-
-If you prefer Node, `npx serve .` does the same job. Port 8080 is just a convention; any free port works.
-
 Notes:
 
 - Serve the folder over HTTP instead of double-clicking `index.html`. Some features load resources with `fetch` or create Web Workers (the chess engine does), and those behave better from a server. Opening the file directly has not been tested for this version.
