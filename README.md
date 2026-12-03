@@ -16,7 +16,7 @@ Everything is plain HTML, CSS and JavaScript. No build step, no framework, no np
 
 ## Contents
 
-- [Screenshots](#screenshots)
+- [User Interface](#User-Interface)
 - [Quick start](#quick-start)
 - [What is in the desktop](#what-is-in-the-desktop)
 - [Applications](#applications)
