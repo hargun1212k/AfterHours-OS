@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "validate-js-syntax",
+      "description": "Syntax-check every JavaScript file under src/ whenever one is saved. Does not rely on the hook payload.",
+      "trigger": "PostFileSave",
+      "matcher": "src[/\\\\].*\\.js$",
+      "timeout": 30,
+      "action": {
+        "type": "command",
+        "command": "node -e \"const fs=require('fs'),p=require('path'),c=require('child_process');let bad=0;(function w(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=p.join(d,e.name);if(e.isDirectory())w(f);else if(f.endsWith('.js')){const r=c.spawnSync(process.execPath,['--check',f],{encoding:'utf8'});if(r.status){bad=1;console.error(f+'\\n'+r.stderr)}}}})('src');process.exit(bad)\""
+      }
+    }
+  ]
+}

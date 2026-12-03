@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "check-story-integrity",
+      "description": "Re-check the story safeguards whenever the story file is saved.",
+      "trigger": "PostFileSave",
+      "matcher": "src[/\\\\]apps[/\\\\]room013\\.js$",
+      "action": {
+        "type": "agent",
+        "prompt": "room013.js was just saved. Verify: (1) APPS.room013 still has icon: 'room', not 'folder'. (2) storyTermHook still has the hookDone dataset guard. (3) storyEnd still uses the overlay crossfade (not a direct WIMG = null without an overlay). (4) restartStory still resets S.story, including rv: 15. (5) LAST_FRAME still stays locked until the photo, profile and incident files have been seen. (6) roomCmd still refuses with LOCATION NOT FOUND until S.story.heard is set. (7) The ending still sets ended and gone, logs ROOM_013_FINAL_RECORD and unlocks wallpaper 2. Compare with .kiro/steering/storytelling.md, section 'Verified Sequence and Unlock Conditions'. Report any regression. Do not change any files."
+      }
+    }
+  ]
+}

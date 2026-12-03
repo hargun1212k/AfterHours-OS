@@ -42,9 +42,19 @@ function posterArt() {
 }
 
 function bootInit() {
-  $("#bootbat").innerHTML = sized("bat", 92, 46);
+  /* Render bat SVG and poster artwork into the boot card */
+  const batEl = $("#bootbat");
+  batEl.innerHTML = sized("bat", 92, 46);
+  batEl.style.display = "flex";
+  batEl.style.justifyContent = "center";
+  batEl.style.marginBottom = "8px";
+
+  const artEl = $("#bootart");
+  artEl.innerHTML = posterArt();
+  artEl.style.display = "block";
+  artEl.style.marginBottom = "14px";
+
   $("#boot").style.backgroundImage = `url("${WALL}")`;
-  $("#bootpic").innerHTML = "";
 
   $("#enterbtn").onclick = () => {
     ac();
@@ -81,6 +91,7 @@ function enterDesk() {
   paintWall($("#wall"), S.set.wall);
   buildHot();
   logEv("SESSION_START");
+  syncWalls(true);
 
   if (!S.room.t0) {
     S.room.t0 = Date.now();

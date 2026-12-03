@@ -53,7 +53,7 @@ APPS.graveyard = {
           h(
             "div",
             { class: "empty", style: "padding-top:50px" },
-            h("div", { html: icon("grave"), style: "width:64px;margin:0 auto 10px;opacity:.6" }),
+            h("div", { html: icon("ft_grave"), style: "width:64px;margin:0 auto 10px;opacity:.7" }),
             "No restless files. Yet."
           )
         );
@@ -65,7 +65,7 @@ APPS.graveyard = {
           h(
             "div",
             { class: "gyrow" },
-            h("span", { html: icon(fileIcon(n)), style: "display:contents" }),
+            h("span", { html: icon(fileIcon(n, true)), style: "display:contents" }),
             h(
               "div",
               { class: "n" },

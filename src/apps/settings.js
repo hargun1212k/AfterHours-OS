@@ -11,6 +11,8 @@ APPS.settings = {
   single: true,
   build(win) {
     let tab = "Appearance";
+    let waiting = false;
+    let rdT = 0;
     const nav = h("div", { class: "set-n" });
     const pn = h("div", { class: "set-p" });
     win.body.append(h("div", { class: "set" }, nav, pn));
@@ -59,10 +61,12 @@ APPS.settings = {
         WALLS.forEach((n, i) => {
           const lock = !S.set.u[i];
           const c = h("canvas", {});
-          if (!lock) paintWall(c, i);
-          else {
+          if (lock) {
             c.width = 320;
             c.height = 180;
+          } else {
+            paintWall(c, i);
+            if (!wallImg()) waitForImg();
           }
           w.append(
             h(
@@ -194,6 +198,34 @@ APPS.settings = {
     }
 
     draw();
-    return {};
+    /* Thumbnails are painted from the wallpaper image: repaint once it has loaded. */
+    function waitForImg() {
+      if (waiting || !WIMG) return;
+      waiting = true;
+      WIMG.addEventListener(
+        "load",
+        () => {
+          waiting = false;
+          redraw();
+        },
+        { once: true }
+      );
+    }
+
+    /* Unlocks and wallpaper changes emit "set": refresh lock indicators immediately. */
+    function redraw() {
+      clearTimeout(rdT);
+      rdT = setTimeout(() => {
+        if (win.el.isConnected) draw();
+      }, 40);
+    }
+    on("set", redraw);
+
+    return {
+      close() {
+        clearTimeout(rdT);
+        bus.removeEventListener("set", redraw);
+      }
+    };
   }
 };

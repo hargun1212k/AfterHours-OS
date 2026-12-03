@@ -34,12 +34,30 @@ function capSel() {
 addEventListener("pointerup", capSel);
 addEventListener("keyup", capSel);
 
-function unlockWall(i) {
+/* Wallpaper unlocks. toastMs < 0 unlocks silently. Emits "set" so an open Settings window updates. */
+function unlockWall(i, toastMs = 900) {
   if (S.set.u[i]) return;
   S.set.u[i] = 1;
   save();
+  emit("set");
   logEv("WALLPAPER_UNLOCKED:" + WALLS[i].toUpperCase().replace(/ /g, "_"));
-  setTimeout(() => toast("Wallpaper unlocked: " + WALLS[i]), 900);
+  if (toastMs >= 0) setTimeout(() => toast("Wallpaper unlocked: " + WALLS[i]), toastMs);
+}
+
+/* Unlock conditions that can be derived from saved state. null = event-based or always open:
+   0 The Yard: always open. 3 Midnight Yard: reading a hidden file (see openNode in store.js). */
+const WALL_RULES = [
+  null,
+  () => storyUnlocked(), // 1 Dusk Field: all four archive records recovered
+  () => !!ST().ended, // 2 Overcast: the final ROOM_013 record has been viewed
+  null
+];
+
+/* Re-derive unlocks from state, so none can be missed (e.g. a save made mid-story). */
+function syncWalls(quiet) {
+  WALL_RULES.forEach((rule, i) => {
+    if (rule && rule()) unlockWall(i, quiet ? -1 : 900);
+  });
 }
 
 let whT = 0;
@@ -271,7 +289,11 @@ function flyby() {
     title: "?",
     onclick: () => {
       f.remove();
-      hotClick("bat");
+      /* Bat click sets the bat atmosphere clue and reveals the sigil (the carved number) */
+      clue("bat", "BAT_CLICKED");
+      showSigil();
+      /* The sigil IS the stone — set stone clue when the bat is clicked */
+      clue("stone", "STONE_REVEALED");
     },
     html: sized("bat", 90, 45)
   });
@@ -346,4 +368,18 @@ function hauntLoop() {
     };
     setTimeout(fl, 8000);
   }
+
+  /* Lamp flicker fires once, 12–46 s after entering the desktop.
+     If the lamp clue was already collected in a previous session, skip. */
+  /* Wait for the archive notice to be dismissed (and the desktop to be showing), so the
+     signal toast is not buried behind the intro overlay. */
+  const lampTry = () => {
+    if (S.clues.lamp) return;
+    if ($("#desk").style.display === "none" || $(".intro")) {
+      setTimeout(lampTry, 4000);
+      return;
+    }
+    flickerLamp();
+  };
+  setTimeout(lampTry, 12000 + Math.random() * 34000);
 }

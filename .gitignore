@@ -1,6 +1,27 @@
+# System files
 .DS_Store
 Thumbs.db
 desktop.ini
-*.log
-node_modules/
+ehthumbs.db
+Icon
+
+# Editor and IDE files
 .vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# npm / Node (not used, but guard against accidental init)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# macOS extended attributes
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows image file caches
+*.lnk

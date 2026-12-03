@@ -457,13 +457,59 @@ body.glitch #app {
 
 .rz {
   position:absolute;
+  z-index:5;
+  background:none
+}
+.rz-n,.rz-s {
+  left:10px;
+  right:10px;
+  height:8px;
+  cursor:ns-resize
+}
+.rz-n {
+  top:-5px
+}
+.rz-s {
+  bottom:-5px
+}
+.rz-e,.rz-w {
+  top:10px;
+  bottom:10px;
+  width:8px;
+  cursor:ew-resize
+}
+.rz-e {
+  right:-5px
+}
+.rz-w {
+  left:-5px
+}
+.rz-ne,.rz-nw,.rz-sw {
+  width:14px;
+  height:14px
+}
+.rz-ne {
+  top:-5px;
+  right:-5px;
+  cursor:nesw-resize
+}
+.rz-nw {
+  top:-5px;
+  left:-5px;
+  cursor:nwse-resize
+}
+.rz-sw {
+  bottom:-5px;
+  left:-5px;
+  cursor:nesw-resize
+}
+.rz-se {
   right:0;
   bottom:0;
   width:14px;
   height:14px;
   cursor:nwse-resize;
-  background:linear-gradient(135deg,transparent 50%,var(--lav) 50% 58%,transparent 58% 72%,var(--lav) 72% 80%,transparent 80%);
-  z-index:5
+  background:linear-gradient(135deg,transparent 50%,var(--lav) 50% 58%,transparent 58% 72%,var(--lav) 72% 80%,transparent 80%)
 }
 
 .win.max .rz {
@@ -914,6 +960,10 @@ input[type=range]::-moz-range-thumb {
     min-width:64px
   }
   .tray .hide-m {
+    display:none
+  }
+  /* Hide desktop icons when a window is covering the screen */
+  body.has-win #icons {
     display:none
   }
 }

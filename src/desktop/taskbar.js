@@ -7,6 +7,8 @@ const PINS = ["files", "notes", "terminal", "music", "vormir", "calendar", "sett
 function renderTasks() {
   const t = $("#tasks");
   t.innerHTML = "";
+  /* Toggle mobile icon visibility based on whether any window is open */
+  document.body.classList.toggle("has-win", wins.size > 0);
 
   PINS.forEach(id => {
     const A = APPS[id];
@@ -39,8 +41,9 @@ function renderTasks() {
       h(
         "button",
         {
-          class: "tbtn has" + (activeWin === w && !w.min ? " act" : ""),
+          class: "tbtn pin has" + (activeWin === w && !w.min ? " act" : ""),
           title: w.title,
+          "aria-label": w.title,
           onclick: () => {
             if (activeWin === w && !w.min) minWin(w);
             else {
@@ -49,8 +52,7 @@ function renderTasks() {
             }
           }
         },
-        h("span", { html: icon(A.icon, "tk"), style: "display:contents" }),
-        h("span", {}, w.title)
+        h("span", { html: icon(A.icon, "tk"), style: "display:contents" })
       )
     );
   });
@@ -70,7 +72,7 @@ function togglePop(id, fn) {
   }
 }
 
-const ORDER = ["files", "notes", "terminal", "music", "vormir", "calendar", "settings", "graveyard"];
+const ORDER = ["files", "notes", "terminal", "music", "vormir", "calendar", "settings", "graveyard", "chess"];
 
 function buildStart(p) {
   const used = Math.round(JSON.stringify(S.fs).length / 102.4) / 10;
@@ -153,6 +155,7 @@ function tick() {
 }
 
 function setupTaskbar() {
+  renderTasks(); /* pinned apps are visible from the first frame, not only after a window opens */
   renderTray();
   tick();
   setInterval(tick, 15000);

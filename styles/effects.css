@@ -183,7 +183,8 @@
   top:16%;
   left:-90px;
   z-index:4;
-  pointer-events:none;
+  pointer-events:auto;
+  cursor:pointer;
   animation:fly 7s linear 1 forwards
 }
 

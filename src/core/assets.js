@@ -4,6 +4,15 @@
 const ASSETS = {
   wall: "assets/wallpapers/yard.jpg",
   wall2: "assets/wallpapers/yard-empty.jpg",
+  /* Recovered voice memo (yard_recording_013). Leave null to use speech synthesis.
+     To use a real human recording, add the file and set this path, e.g. "assets/audio/yard_recording_013.mp3".
+     File spec: voice only (the wind, static and footsteps are generated), 27 s long, with the three lines
+       4.0 s   "I checked the photograph. She wasn't there when I took it."
+       12.0 s  "But every time I look outside, she's closer."
+       20.3 s  "If you're listening to this, don't open the"   (stops there; playback is cut at 24.4 s)
+     Record it naturally in a real room (a phone is fine). The player adds the old-recorder treatment.
+     Note: the file is fetched, so it loads when served over http(s), not when index.html is opened from disk. */
+  rec: null,
   start: "assets/icons/start.png",
   ic: {
     files: [68, 53, "assets/icons/desktop/files.png"],

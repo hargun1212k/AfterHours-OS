@@ -278,7 +278,7 @@ APPS.terminal = {
         $$(".l.d", out)
           .filter(x => x.textContent === "VORMIR is thinking...")
           .forEach(x => x.remove());
-        print("VORMIR> " + r, "a");
+        print("VORMIR> " + (VM.mode === "offline" && !VM.lastSec ? "[offline, local reply] " : "") + r, "a");
       }
     };
 

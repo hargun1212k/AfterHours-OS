@@ -2,6 +2,20 @@
 
 /* ---------- Storyline: The Woman in the Yard & ROOM_013 ---------- */
 
+/* Safari <15.4 / Firefox <112 polyfill for CanvasRenderingContext2D.roundRect */
+if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, hh, r) {
+    r = Math.min(r || 0, w / 2, hh / 2);
+    this.beginPath();
+    this.moveTo(x + r, y);
+    this.arcTo(x + w, y, x + w, y + hh, r);
+    this.arcTo(x + w, y + hh, x, y + hh, r);
+    this.arcTo(x, y + hh, x, y, r);
+    this.arcTo(x, y, x + w, y, r);
+    this.closePath();
+  };
+}
+
 const ST = () => {
   if (!S.story) {
     S.story = { intro: 0, c: {}, heard: 0, notified: 0, seen: {}, opened: 0, ended: 0, gone: 0 };
@@ -40,7 +54,6 @@ function showIntro() {
         "A woman has appeared in the wallpaper of this computer. The previous user, GUEST_013, noticed her too — and left behind fragments of an investigation before mysteriously going offline."
       ),
       h("p", {}, "Four clues remain on this desktop. An unfinished recording may reveal where the investigation leads."),
-      h("p", { class: "q" }, "Who is the woman in the photograph?", h("br"), "And what happened during the last session?"),
       h(
         "button",
         {
@@ -95,6 +108,8 @@ function hotClick(id) {
     const b = $(".hs[data-id=" + id + "]");
     if (b) b.classList.add("found");
     emit("clue");
+    /* The church window hotspot also sets the matching atmosphere clue */
+    if (id === "win") clue("win", "WIN_HOTSPOT_CLICKED");
   }
 
   $$(".cluepop").forEach(e => e.remove());
@@ -120,6 +135,8 @@ function archiveToast() {
   s.notified = 1;
   save();
   logEv("FOUR_RECORDS_RECOVERED");
+  unlockWall(1, 2600);
+  txPreload();
 
   const t = h(
     "div",
@@ -157,10 +174,221 @@ const YL = [
   [20.3, "If you're listening to this, don't open the"]
 ];
 
+/* ---------- Recovered voice ----------
+   Browser speech synthesis cannot be routed through Web Audio, so it can never be made to sound like an
+   old recording. If a real voice file is installed (ASSETS.rec, see core/assets.js) it is decoded here and
+   played through a lo-fi chain instead. Without one, speech synthesis is the fallback. */
+let VOICE_BUF = null; // AudioBuffer once the recording has loaded
+let VOICE_TRIED = false;
+
+function txPreload() {
+  if (VOICE_TRIED || !ASSETS.rec || !AC) return;
+  VOICE_TRIED = true;
+  fetch(ASSETS.rec)
+    .then(r => {
+      if (!r.ok) throw new Error("recording not found");
+      return r.arrayBuffer();
+    })
+    .then(ab => new Promise((res, rej) => AC.decodeAudioData(ab, res, rej)))
+    .then(b => {
+      VOICE_BUF = b;
+    })
+    .catch(() => {
+      VOICE_BUF = null; // opened from file://, offline, or missing: speech synthesis takes over
+    });
+}
+
+const SOFTCLIP = (() => {
+  const n = 1024;
+  const a = new Float32Array(n);
+  for (let i = 0; i < n; i++) a[i] = Math.tanh(1.6 * ((i * 2) / (n - 1) - 1)) / Math.tanh(1.6);
+  return a;
+})();
+
+/* An old voice memo: narrow cheap-microphone band, mild saturation, slow tape wow with a faint flutter,
+   a few brief dropouts and a small-room reflection. Returns the nodes so txStop() can release them. */
+function loFiVoice(c, buf, dest, t0) {
+  const src = c.createBufferSource();
+  src.buffer = buf;
+
+  const wow = c.createOscillator();
+  const wowG = c.createGain();
+  wow.frequency.value = 0.55;
+  wowG.gain.value = 0.0035;
+  const fl = c.createOscillator();
+  const flG = c.createGain();
+  fl.frequency.value = 6.3;
+  flG.gain.value = 0.0009;
+  wow.connect(wowG);
+  wowG.connect(src.playbackRate);
+  fl.connect(flG);
+  flG.connect(src.playbackRate);
+
+  const hp = c.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 320;
+  hp.Q.value = 0.7;
+  const pk = c.createBiquadFilter();
+  pk.type = "peaking";
+  pk.frequency.value = 1500;
+  pk.gain.value = 4;
+  pk.Q.value = 0.9;
+  const lo = c.createBiquadFilter();
+  lo.type = "lowpass";
+  lo.frequency.value = 2600;
+  lo.Q.value = 0.7;
+  const sh = c.createWaveShaper();
+  sh.curve = SOFTCLIP;
+
+  const vg = c.createGain();
+  vg.gain.value = 0.75;
+  [
+    [5.3, 0.09],
+    [8.6, 0.12],
+    [13.4, 0.07],
+    [17.1, 0.1],
+    [21.7, 0.08]
+  ].forEach(([tt, len]) => {
+    vg.gain.setValueAtTime(0.75, t0 + tt - 0.012);
+    vg.gain.linearRampToValueAtTime(0.3, t0 + tt);
+    vg.gain.linearRampToValueAtTime(0.75, t0 + tt + len);
+  });
+
+  const send = c.createGain();
+  send.gain.value = 0.18;
+  const dl = c.createDelay(0.1);
+  dl.delayTime.value = 0.028;
+  const dlp = c.createBiquadFilter();
+  dlp.type = "lowpass";
+  dlp.frequency.value = 1700;
+  const fb = c.createGain();
+  fb.gain.value = 0.2;
+
+  src.connect(hp);
+  hp.connect(pk);
+  pk.connect(sh); /* the input stage saturates, then the tape/cheap-mic roll-off follows */
+  sh.connect(lo);
+  lo.connect(vg);
+  vg.connect(dest);
+  vg.connect(send);
+  send.connect(dl);
+  dl.connect(dlp);
+  dlp.connect(dest);
+  dlp.connect(fb);
+  fb.connect(dl);
+
+  src.start(t0);
+  wow.start(t0);
+  fl.start(t0);
+  return [src, wow, wowG, fl, flG, hp, pk, lo, sh, vg, send, dl, dlp, fb];
+}
+
+/* Faint recording-device texture: mains hum, room tone, sparse tape ticks and two handling bumps. */
+function txTexture(c, dest, t0, nb) {
+  const out = [];
+
+  const hum = c.createOscillator();
+  const hum2 = c.createOscillator();
+  const hg = c.createGain();
+  const hl = c.createBiquadFilter();
+  hum.frequency.value = 50;
+  hum2.frequency.value = 100;
+  hg.gain.value = 0.005;
+  hl.type = "lowpass";
+  hl.frequency.value = 240;
+  hum.connect(hg);
+  hum2.connect(hg);
+  hg.connect(hl);
+  hl.connect(dest);
+  hum.start(t0);
+  hum2.start(t0);
+  out.push(hum, hum2, hg, hl);
+
+  const rn = c.createBufferSource();
+  rn.buffer = nb;
+  rn.loop = true;
+  const rb = c.createBiquadFilter();
+  rb.type = "bandpass";
+  rb.frequency.value = 700;
+  rb.Q.value = 0.4;
+  const rg = c.createGain();
+  rg.gain.value = 0.011;
+  rn.connect(rb);
+  rb.connect(rg);
+  rg.connect(dest);
+  rn.start(t0);
+  out.push(rn, rb, rg);
+
+  const burst = (tt, len, freq, q, vol) => {
+    const s = c.createBufferSource();
+    s.buffer = nb;
+    const f = c.createBiquadFilter();
+    f.type = freq < 400 ? "lowpass" : "bandpass";
+    f.frequency.value = freq;
+    f.Q.value = q;
+    const g = c.createGain();
+    g.gain.setValueAtTime(vol, t0 + tt);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + tt + len);
+    s.connect(f);
+    f.connect(g);
+    g.connect(dest);
+    s.start(t0 + tt, Math.random() * 2, len + 0.02);
+    out.push(s, f, g);
+  };
+  for (let i = 0; i < 14; i++) burst(0.6 + Math.random() * 23, 0.01, 2800, 1.2, 0.05 + Math.random() * 0.07);
+  burst(0.35, 0.16, 150, 0.7, 0.1);
+  burst(11.6, 0.12, 150, 0.7, 0.05);
+  return out;
+}
+
+/* Fallback voice: prefer a local English voice (works offline). Never assumes a particular voice exists. */
+function ttsPick() {
+  let v = [];
+  try {
+    v = speechSynthesis.getVoices() || [];
+  } catch (e) {}
+  const score = x =>
+    (x.localService ? 4 : 0) +
+    (/natural|neural|premium|enhanced/i.test(x.name) ? 3 : 0) +
+    (/en[-_]GB/i.test(x.lang) ? 1 : 0) -
+    (!x.localService && /google|online/i.test(x.name) ? 3 : 0);
+  return v.filter(x => /^en([-_]|$)/i.test(x.lang)).sort((a, b) => score(b) - score(a))[0] || null;
+}
+
+/* Speaks a line phrase by phrase with uneven pace and pauses, so it is not one smooth read. */
+function ttsLine(tx) {
+  if (typeof speechSynthesis === "undefined" || typeof SpeechSynthesisUtterance === "undefined") return;
+  const tok = TX.tok;
+  const chunks = (tx.match(/[^,.]+[,.]?/g) || [tx]).map(s => s.trim()).filter(Boolean);
+  const voice = ttsPick();
+  const speak = i => {
+    if (tok !== TX.tok || i >= chunks.length) return;
+    try {
+      const u = new SpeechSynthesisUtterance(chunks[i]);
+      try {
+        if (voice) {
+          u.voice = voice;
+          u.lang = voice.lang;
+        }
+      } catch (e) {} /* a rejected voice must never silence the line: fall back to the default voice */
+      u.rate = 0.74 + Math.random() * 0.14;
+      u.pitch = 0.88 + Math.random() * 0.14;
+      u.volume = Math.min(1, S.set.vol * 0.75 + 0.08);
+      u.onend = () => {
+        if (tok === TX.tok) TX.t.push(setTimeout(() => speak(i + 1), 180 + Math.random() * 420));
+      };
+      u.onerror = () => {};
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  };
+  speak(0);
+}
+
 function txPlay() {
   TX.int = false;
   TX.cap = "";
   txStop();
+  txPreload();
   MU.on = true;
   MU.pos = 0;
 
@@ -240,16 +468,16 @@ function txPlay() {
     [23.6, 0.17]
   ].forEach(([a, b]) => thump(a, b));
 
+  TX.nodes.push(...txTexture(c, MU.mg, t0, nb));
+
+  /* A real voice file, when installed, carries the speech; otherwise each line is spoken by speech synthesis. */
+  const rec = VOICE_BUF;
+  if (rec) TX.nodes.push(...loFiVoice(c, rec, MU.mg, t0));
+
   YL.forEach(([ts, tx], k) => {
     TX.t.push(
       setTimeout(() => {
-        try {
-          const u = new SpeechSynthesisUtterance(tx);
-          u.rate = 0.78;
-          u.pitch = 0.6;
-          u.volume = Math.min(1, S.set.vol * 0.9 + 0.1);
-          speechSynthesis.speak(u);
-        } catch (e) {}
+        if (!rec) ttsLine(tx);
         TX.cap = 'GUEST_013: "' + tx + (k === 2 ? '—"' : '"');
         emit("mu");
       }, ts * 1000)
@@ -308,6 +536,9 @@ function storySig(el, T) {
 function storyTermHook(T) {
   const s = ST();
   if (!s.heard || s.ended) return;
+  /* Only inject once per terminal instance */
+  if (T.out.dataset.hookDone) return;
+  T.out.dataset.hookDone = "1";
   const b = h(
     "button",
     {
@@ -474,7 +705,7 @@ function lastFrame(cv) {
 APPS.room013 = {
   title: "ROOM_013 // PREVIOUS SESSION",
   short: "ROOM_013",
-  icon: "folder",
+  icon: "room",
   w: 780,
   h: 520,
   single: true,
@@ -568,7 +799,8 @@ APPS.room013 = {
             h("p", {}, h("b", {}, "SUBJECT: "), "UNKNOWN FIGURE"),
             h("p", {}, h("b", {}, "LOCATION: "), "YARD"),
             h("p", {}, h("b", {}, "FIRST DETECTED: "), "02:13 AM"),
-            h("p", {}, h("b", {}, "FINAL RECORD: "), "UNAVAILABLE")
+            h("p", {}, h("b", {}, "LAST DETECTED: "), "02:13 AM"),
+            h("p", {}, h("b", {}, "FINAL RECORD: "), "CORRUPTED")
           ]);
         }
       ],
@@ -692,22 +924,45 @@ function storyEnd(win) {
   s.gone = 1;
   save();
   logEv("ROOM_013_FINAL_RECORD");
+  unlockWall(2, 4200);
   if (win) closeWin(win);
-  WIMG = null;
-  wallImg();
-  glitch();
+
+  /* Smooth wallpaper swap: fade over the canvas while the new image loads */
+  const cv = $("#wall");
+  const overlay = h("div", {
+    style: "position:absolute;inset:0;width:100%;height:calc(100% - 56px);background:#050403;z-index:1;pointer-events:none;transition:opacity 1.4s ease-in-out;opacity:0"
+  });
+  $("#desk").insertBefore(overlay, cv.nextSibling);
+  /* Start fade-in of dark overlay */
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => { overlay.style.opacity = "1"; });
+  });
+
+  /* Swap image source after overlay is opaque */
   setTimeout(() => {
-    try {
-      repaintWall();
-    } catch (e) {}
-  }, 400);
+    WIMG = null;
+    wallImg();                    /* triggers load → repaintWall when ready */
+    glitch();
+  }, 500);
+
+  /* Fade overlay out after new image is likely loaded */
   setTimeout(() => {
-    try {
-      repaintWall();
-    } catch (e) {}
-  }, 1200);
+    try { repaintWall(); } catch (e) {}
+    overlay.style.opacity = "0";
+    setTimeout(() => overlay.remove(), 1500);
+  }, 1800);
+
   setTimeout(() => {
-    const t = h("div", { class: "toast arch", role: "alert" }, h("div", { class: "at" }, "NEW RECORDING DETECTED."));
+    try { repaintWall(); } catch (e) {}
+  }, 2400);
+
+  setTimeout(() => {
+    const t = h(
+      "div",
+      { class: "toast arch", role: "alert" },
+      h("div", { class: "at" }, "NEW RECORDING DETECTED."),
+      h("div", { class: "ab" }, "SOURCE: THIS SESSION.")
+    );
     $("#toast").append(t);
     setTimeout(() => t.remove(), 20000);
     blip(1100, 0.05, "square", 0.04);

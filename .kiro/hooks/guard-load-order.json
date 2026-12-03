@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "guard-index-load-order",
+      "description": "Keep the script order in index.html in line with steering/tech.md.",
+      "trigger": "PostFileSave",
+      "matcher": "index\\.html$",
+      "action": {
+        "type": "agent",
+        "prompt": "index.html was just saved. Check that the <script defer> tags still follow the order documented in .kiro/steering/tech.md: core/dom, assets, icons, store, audio; then desktop/wallpapers, windows, taskbar, ux, boot, haunt; then the apps (chess-engine.js must come before chess.js); then main.js last. Report any script that is missing, duplicated or out of order. Do not change any files."
+      }
+    }
+  ]
+}

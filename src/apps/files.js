@@ -170,7 +170,7 @@ APPS.files = {
           h(
             "button",
             { class: cwd === id ? "on" : "", onclick: () => go(id) },
-            h("span", { html: icon("folder"), style: "display:contents" }),
+            h("span", { html: icon("ft_folder"), style: "display:contents" }),
             nm
           )
         )
@@ -179,7 +179,7 @@ APPS.files = {
         h(
           "button",
           { onclick: () => openApp("graveyard") },
-          h("span", { html: icon("grave"), style: "display:contents" }),
+          h("span", { html: icon("ft_grave"), style: "display:contents" }),
           "Graveyard"
         )
       );

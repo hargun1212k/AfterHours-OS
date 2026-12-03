@@ -285,6 +285,254 @@ VI.ai = {
 };
 VI.ai_tk = VI.ai;
 
+/* ---------- Archive file-type icons ----------
+   16x16 pixel grids in the aged-paper palette, shared by My Files and the Graveyard.
+   Each glyph also gets a "_x" variant: faded, with a small grave-marker tag, for deleted files. */
+const FTP = {
+  k: "#15110c", // ink outline
+  p: "#d9ccaa", // aged paper
+  w: "#efe5c8", // paper highlight
+  m: "#bfb08a", // paper mid
+  s: "#9c8f6c", // paper shade
+  c: "#3a362f", // faded charcoal
+  C: "#5a5444", // charcoal light
+  o: "#7a8244", // muted olive
+  O: "#565c2f", // olive dark
+  r: "#8c4a32", // muted rust
+  t: "#b59a63", // manila
+  T: "#8d7646" // manila shade
+};
+
+const FTG = {
+  text: [
+    "................",
+    "...kkkkkkk......",
+    "...kpppppkk.....",
+    "...kpppppkmk....",
+    "...kpppppkkkk...",
+    "...kpppppppsk...",
+    "...kpccccccsk...",
+    "...kpppppppsk...",
+    "...kpccccccsk...",
+    "...kpppppppsk...",
+    "...kpcccccpsk...",
+    "...kpppppppsk...",
+    "...kpccccppsk...",
+    "...kssssssssk...",
+    "...kkkkkkkkkk...",
+    "................"
+  ],
+  file: [
+    "................",
+    "...kkkkkkk......",
+    "...kpppppkk.....",
+    "...kpppppkmk....",
+    "...kpppppkkkk...",
+    "...kpppppppsk...",
+    "...kpppppppsk...",
+    "...kpppppppsk...",
+    "...kpppppppsk...",
+    "...kpppppppsk...",
+    "...kpppppppsk...",
+    "...kpppppppsk...",
+    "...kpppppppsk...",
+    "...kssssssssk...",
+    "...kkkkkkkkkk...",
+    "................"
+  ],
+  code: [
+    "................",
+    "...kkkkkkk......",
+    "...kpppppkk.....",
+    "...kpppppkmk....",
+    "...kpppppkkkk...",
+    "...kpppppppsk...",
+    "...kpppppppsk...",
+    "...kppOppOpsk...",
+    "...kpOppppOsk...",
+    "...kppOppOpsk...",
+    "...kpppppppsk...",
+    "...kpccccppsk...",
+    "...kpppppppsk...",
+    "...kssssssssk...",
+    "...kkkkkkkkkk...",
+    "................"
+  ],
+  image: [
+    "................",
+    "................",
+    "..kkkkkkkkkkkk..",
+    "..kwwwwwwwwwwk..",
+    "..kwCCCCCCwCwk..",
+    "..kwCCCCCCCCwk..",
+    "..kwCCCCCCCCwk..",
+    "..kwCCooCCCCwk..",
+    "..kwoooooooowk..",
+    "..kwOOOOOOOOwk..",
+    "..kwccccccccwk..",
+    "..kwwwwwwwwwwk..",
+    "..kssssssssssk..",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................"
+  ],
+  audio: [
+    "................",
+    "................",
+    "................",
+    ".kkkkkkkkkkkkkk.",
+    ".kcccccccccccck.",
+    ".kcppppppppprck.",
+    ".kcOOOOOOOOOOck.",
+    ".kcpcccpppcppck.",
+    ".kcckkkkkkkkcck.",
+    ".kcckCwppwCkcck.",
+    ".kcckwCppCwkcck.",
+    ".kcckkkkkkkkcck.",
+    ".kcccccccccccck.",
+    ".kkkkkkkkkkkkkk.",
+    "................",
+    "................"
+  ],
+  video: [
+    "................",
+    "................",
+    "................",
+    ".kkkkkkkkkkkkkk.",
+    ".kcwcwcwcwcwcwk.",
+    ".kcccccccccccck.",
+    ".kcppppppppppck.",
+    ".kcppprppppppck.",
+    ".kcppprrpppppck.",
+    ".kcppprppppppck.",
+    ".kcppppppppppck.",
+    ".kcccccccccccck.",
+    ".kcwcwcwcwcwcwk.",
+    ".kkkkkkkkkkkkkk.",
+    "................",
+    "................"
+  ],
+  archive: [
+    "................",
+    "................",
+    "................",
+    "..kkkkkkkkkkkk..",
+    "..kttttOOttttk..",
+    "..kttttOOttttk..",
+    "..kTTTTOOTTTTk..",
+    "..kttttOOttttk..",
+    "..kttttrrttttk..",
+    "..kttttrrttttk..",
+    "..kttttOOttttk..",
+    "..kTTTTOOTTTTk..",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................",
+    "................"
+  ],
+  folder: [
+    "................",
+    "................",
+    "................",
+    ".kkkkkk.........",
+    ".kttttkkkkkkkkk.",
+    ".kwwwwwwwwwwwwk.",
+    ".kttttttttttttk.",
+    ".kttttttttttttk.",
+    ".kttOOOOOOOOttk.",
+    ".kttOwwwwwwOttk.",
+    ".kttOOOOOOOOttk.",
+    ".kttttttttttttk.",
+    ".kTTTTTTTTTTTTk.",
+    ".kkkkkkkkkkkkkk.",
+    "................",
+    "................"
+  ],
+  folderStar: [
+    "................",
+    "................",
+    "................",
+    ".kkkkkk.........",
+    ".kttttkkkkkkkkk.",
+    ".kwwwwwwwwwwwwk.",
+    ".kttttttttttttk.",
+    ".kttttttrtttttk.",
+    ".kttttrrrrrtttk.",
+    ".ktttttrrrttttk.",
+    ".ktttttrtrttttk.",
+    ".kttttttttttttk.",
+    ".kTTTTTTTTTTTTk.",
+    ".kkkkkkkkkkkkkk.",
+    "................",
+    "................"
+  ],
+  grave: [
+    "................",
+    ".....kkkkkk.....",
+    "....kmmmmmmk....",
+    "...kmmmmmmmmk...",
+    "...kmmmmmmmmk...",
+    "...kmmmccmmmk...",
+    "...kmccccccmk...",
+    "...kmmmccmmmk...",
+    "...kmmmccmmmk...",
+    "...kmmmccmmmk...",
+    "...kmmmmmmmmk...",
+    "...kssssssssk...",
+    "...kssssssssk...",
+    "..kkkkkkkkkkkk..",
+    "..oOooOoOooOoo..",
+    "................"
+  ]
+};
+/* CHESS.EXE: a lone king */
+FTG.chess = [
+  "................",
+  ".......kk.......",
+  "......kppk......",
+  ".....kkppkk.....",
+  ".....kppppk.....",
+  ".....kkppkk.....",
+  "......kppk......",
+  "....kkkppkkk....",
+  "...kppppppppk...",
+  "...kppsppsppk...",
+  "....kppppppk....",
+  ".....kppppk.....",
+  "....kppppppk....",
+  "...kppppppppk...",
+  "...kssssssssk...",
+  "...kkkkkkkkkk..."
+];
+
+function ftBody(rows, ox = 0, oy = 0) {
+  let s = "";
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; ) {
+      const ch = row[x];
+      let n = 1;
+      while (x + n < row.length && row[x + n] === ch) n++;
+      if (ch !== "." && FTP[ch]) s += `<rect x="${x + ox}" y="${y + oy}" width="${n}" height="1" fill="${FTP[ch]}"/>`;
+      x += n;
+    }
+  });
+  return s;
+}
+
+/* Grave-marker tag stamped on deleted files (bottom-right) */
+const FTX = ["kkkkk", "kcwck", "kwwwk", "kcwck", "kkkkk"];
+
+Object.keys(FTG).forEach(g => {
+  const body = ftBody(FTG[g]);
+  VI["ft_" + g] = { raw: 1, k: "ft", v: "0 0 16 16", b: `<g shape-rendering="crispEdges">${body}</g>` };
+  VI["ft_" + g + "_x"] = {
+    raw: 1,
+    k: "ft dead",
+    v: "0 0 16 16",
+    b: `<g shape-rendering="crispEdges"><g opacity=".6">${body}</g>${ftBody(FTX, 11, 11)}</g>`
+  };
+});
+
 function icon(n, cls) {
   if (cls && String(cls).includes("tk") && VI[n + "_tk"]) {
     return icon(n + "_tk", String(cls).replace("tk", ""));
@@ -294,7 +542,7 @@ function icon(n, cls) {
   const body = d.raw
     ? d.b
     : `<g fill="${d.f ? "currentColor" : "none"}" stroke="${u}" stroke-width="${d.sw || (d.u ? 1.4 : 1.3)}" stroke-linejoin="round" stroke-linecap="round">${d.b}</g>`;
-  return `<svg class="px vi ${cls || ""}" viewBox="${d.v || "0 0 24 24"}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${body}</svg>`;
+  return `<svg class="px vi ${d.k ? d.k + " " : ""}${cls || ""}" viewBox="${d.v || "0 0 24 24"}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${body}</svg>`;
 }
 
 const ICW = { bat: [120, 60], hood: [84, 98], pc: [160, 140] };
@@ -304,14 +552,28 @@ const sized = (n, w, hh, cls) => {
   return s.replace("<svg ", `<svg width="${w}" height="${hh}" `);
 };
 
-function fileIcon(n) {
-  if (n.type === "folder") return n.id === "important" ? "folderStar" : "folder";
-  const e = (n.name.split(".").pop() || "").toLowerCase();
-  if (["png", "jpg", "jpeg", "gif"].includes(e)) return "img";
-  if (["mp3", "wav", "ogg"].includes(e)) return "audio";
-  if (["mp4", "mov"].includes(e)) return "video";
-  if (["zip", "tar"].includes(e)) return "zip";
-  if (["js", "ts", "json", "html", "css"].includes(e)) return "code";
-  if (e === "txt" || e === "md") return "txt";
-  return "file";
+/* CHESS.EXE app icon: an aged bronze king on a worn plaque, same palette as the raster desktop icons */
+VI.chess = {
+  raw: 1,
+  v: "0 0 56 60",
+  b: `<path d="M5 57V23C5 7 16 3 28 3s23 4 23 20v34z" fill="#1a130c" stroke="#7d6a40" stroke-width="2.200" stroke-linejoin="round"/><path d="M9 54V23C9 11 17 7 28 7s19 4 19 16v31z" fill="none" stroke="#3d2f19" stroke-width="1"/><path d="M26.500 9h3v3.500H33v3h-3.500V20h-3v-4.500H23v-3h3.500z" fill="#8c7648" stroke="#0d0804" stroke-width=".9" stroke-linejoin="round"/><path d="M28 20c-7 0-9.500 6-6.500 10l-1.500 3h16l-1.500-3c3-4 .5-10-6.500-10z" fill="#7d6a40" stroke="#0d0804" stroke-width=".9" stroke-linejoin="round"/><path d="M28 20c7 0 9.500 6 6.500 10l1.500 3H28z" fill="#4a3a1e"/><path d="M21 33h14l3 13H18z" fill="#6f5c35" stroke="#0d0804" stroke-width=".9" stroke-linejoin="round"/><path d="M28 33h7l3 13H28z" fill="#3f3018"/><path d="M14 46h28v5.500H14z" fill="#7d6a40" stroke="#0d0804" stroke-width=".9" stroke-linejoin="round"/><path d="M28 46h14v5.500H28z" fill="#3f3018"/><path d="M23 22.500c-1.500 2-1 4 .5 5.500M22 36l-2 8" stroke="#b39a64" stroke-width=".8" stroke-linecap="round" opacity=".45" fill="none"/><path d="M16 22l9 14 5 15M37 12l-3 6" stroke="#7a1810" stroke-width=".9" stroke-linecap="round" fill="none" opacity=".85"/><path d="M12 55l3-1M40 25l2 4M20 12l3 1" stroke="#050302" stroke-width=".8" opacity=".7"/>`
+};
+VI.chess_tk = VI.chess;
+
+/* Icon key for a file or folder. Pass dead = true for the Graveyard variant. */
+function fileIcon(n, dead) {
+  let k;
+  if (n.type === "folder") {
+    k = n.id === "important" ? "folderStar" : "folder";
+  } else {
+    const e = (n.name.split(".").pop() || "").toLowerCase();
+    if (["png", "jpg", "jpeg", "gif"].includes(e)) k = "image";
+    else if (["mp3", "wav", "ogg"].includes(e)) k = "audio";
+    else if (["mp4", "mov"].includes(e)) k = "video";
+    else if (["zip", "tar"].includes(e)) k = "archive";
+    else if (["js", "ts", "json", "html", "css"].includes(e)) k = "code";
+    else if (["txt", "md", "log"].includes(e)) k = "text";
+    else k = "file";
+  }
+  return "ft_" + k + (dead ? "_x" : "");
 }

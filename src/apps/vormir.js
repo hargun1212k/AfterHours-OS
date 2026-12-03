@@ -12,7 +12,7 @@ const STYLE = {
 };
 
 const SECRETS = [
-  [/room.?0?13|unknown.?recording|track.?00|transmission|signal interrupted|guest.?013/i, "Some rooms are entered by name. If you heard a name, say it to the terminal with the right verb."],
+  [/room.?0?13|unknown.?recording|track.?00|transmission|signal interrupted|guest.?013/i, "Some rooms are entered by name. If you found a name, say it to the terminal with the right verb."],
   [/v-?0213/i, "That is not a word. It is a number. Say it to the terminal, with the right verb."],
   [/\bdecode\b/i, "Decode needs a signal. The stones keep a number. The bat remembers the shape of the sign."],
   [/someone|who(?:'s| is) inside|church|window/i, "Someone is. I have counted them twice. Look for the window that glows the wrong colour."],
@@ -160,17 +160,75 @@ function localReply(q, o) {
   return f ? r + "\n" + f : r;
 }
 
-let SMP;
+/* Runtime access. Only a success is cached: a runtime that appears or recovers
+   later is picked up on the next request instead of staying "offline" until reload. */
+let SMP = null;
+let SMPP = null;
+const vmHasRuntime = () => !!(SMP || (window.claude && claude.use));
+
 async function getSample() {
-  if (SMP === undefined) {
-    try {
-      SMP = window.claude && claude.use ? await claude.use("sample") : null;
-    } catch (e) {
-      SMP = null;
-    }
-    SMP = SMP || null;
+  if (SMP) return SMP;
+  if (!(window.claude && claude.use)) return null;
+  if (!SMPP) {
+    SMPP = Promise.race([
+      Promise.resolve().then(() => claude.use("sample")),
+      new Promise(r => setTimeout(() => r(null), 8000))
+    ])
+      .then(
+        s => {
+          if (s) SMP = s;
+          return SMP;
+        },
+        () => null
+      )
+      .finally(() => {
+        SMPP = null;
+      });
   }
-  return SMP;
+  return SMPP;
+}
+
+/* Call the runtime with a stall timeout (reset on every streamed chunk) and an
+   abort that works even if the runtime ignores the signal. */
+function callSample(s, arr, o, signal) {
+  const ms = navigator.onLine === false ? 5000 : 20000;
+  return new Promise((resolve, reject) => {
+    let done = false;
+    let timer = 0;
+    const end = (fn, v) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener("abort", onAbort);
+      fn(v);
+    };
+    const onAbort = () => end(reject, new Error("aborted"));
+    const arm = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => end(reject, Object.assign(new Error("The AI runtime did not respond."), { code: "timeout" })), ms);
+    };
+    if (signal) {
+      if (signal.aborted) return onAbort();
+      signal.addEventListener("abort", onAbort);
+    }
+    arm();
+    let p;
+    try {
+      p = s(arr, {
+        cache: false,
+        modelTier: "quick",
+        signal,
+        onText: t => {
+          if (done) return;
+          arm();
+          o.onText && o.onText(t);
+        }
+      });
+    } catch (e) {
+      return end(reject, e);
+    }
+    Promise.resolve(p).then(r => end(resolve, r), e => end(reject, e));
+  });
 }
 
 const VM = { msgs: [], mode: "unknown", lastSec: false };
@@ -219,7 +277,7 @@ async function vormirAsk(msgs, o) {
   if (o.sel) L.content += `\n\n[SELECTED TEXT from ${o.sel.app ? APPS[o.sel.app].title : "a window"}]\n${o.sel.text}\n[END SELECTED TEXT]`;
 
   try {
-    const r = await s(arr, { cache: false, modelTier: "quick", onText: o.onText, signal: o.signal });
+    const r = await callSample(s, arr, o, o.signal);
     VM.mode = "online";
     return (r.text || "").trim() || "...the line went quiet. Ask again.";
   } catch (e) {
@@ -231,6 +289,16 @@ async function vormirAsk(msgs, o) {
 
 function vormirSay(text) {
   VM.msgs.push({ role: "assistant", content: text, sec: true });
+  /* Also write the line into the visible chat so it is there when the window opens. */
+  if (!S.vchats) S.vchats = [];
+  let c = S.vchats.find(x => x.id === S.vcur);
+  if (!c) {
+    c = { id: uid(), title: "VORMIR", msgs: [], t: Date.now() };
+    S.vchats.unshift(c);
+    S.vcur = c.id;
+  }
+  c.msgs.push({ role: "assistant", content: text, sec: true });
+  save();
   logEv("VORMIR_SPOKE");
   const w = [...wins.values()].find(x => x.app === "vormir");
   if (w && w.api.refresh) {
@@ -246,35 +314,75 @@ function vormirSay(text) {
 const VMSYS =
   "You are VORMIR, a helpful, clear and friendly AI assistant. Answer in Markdown. Use fenced code blocks with a language tag for code. Be concise and accurate; ask a short clarifying question if the request is ambiguous.";
 
+/* A vague, state-aware nudge. Only says what the desktop has already shown the user. */
+function vmNudge(q) {
+  if (!/\b(hint|stuck|what now|what next|what should i do|where (do|should) i (start|begin|look))\b/i.test(q)) return "";
+  const s = ST();
+  if (s.ended) return "";
+  if (storyClues() < 4) return "Not everything in the picture is still. Look closely, and touch what looks wrong.";
+  if (!s.heard) return "Something was recovered. Listen to all of it.";
+  if (!s.opened) return "The recording came from somewhere. The terminal answers to names.";
+  return "Open what is left in the room. All of it, in any order.";
+}
+
+/* Offline reply: deterministic and local. Never sent to a model.
+   Order: shared-note summary, story whisper (SECRETS), state nudge, general local help. */
+function vmLocalReply(msgs) {
+  const users = msgs.filter(m => m.role === "user");
+  const last = (users[users.length - 1] || {}).content || "";
+  const prev = (users[users.length - 2] || {}).content || "";
+  const norm = x => x.toLowerCase().replace(/\s+/g, " ").trim();
+  const nm = last.match(/^Summarize this note:\n\n([\s\S]*)$/);
+  if (nm) return summarizeLocal("this note", nm[1]);
+  let r;
+  const sec = SECRETS.find(([re]) => re.test(last));
+  if (sec) {
+    logEv("VORMIR_WHISPER");
+    r = sec[1];
+  } else {
+    r = vmNudge(last) || localReply(last, {});
+  }
+  if (prev && norm(prev) === norm(last)) r = (S.set.persona === "mysterious" ? "Again, then. " : "Same question again. ") + r;
+  return r;
+}
+
 async function vmAsk(msgs, o) {
-  const arr = msgs.filter(m => !m.err && m.content).map(m => ({ role: m.role, content: m.content }));
+  /* Story whispers, errors and local replies are not sent to the model. Consecutive
+     same-role turns (left behind by dropped replies) are merged so roles still alternate. */
+  const base = msgs.filter(m => !m.err && m.content && !m.sec);
+  const arr = [];
+  base
+    .filter(m => !m.off)
+    .forEach(m => {
+      const L = arr[arr.length - 1];
+      if (L && L.role === m.role) L.content += "\n\n" + m.content;
+      else arr.push({ role: m.role, content: m.content });
+    });
   const s = await getSample();
 
-  const off = async () => {
+  const offline = async () => {
     VM.mode = "offline";
-    const txt =
-      "**I can't reach my language model right now** (offline mode), so I can't answer this properly.\n\n- Your chat is saved in the sidebar.\n- Press **Regenerate** to try again once the connection is back.";
-    let out = "";
+    o.onOffline && o.onOffline();
+    const txt = vmLocalReply(base);
     for (let i = 0; i < txt.length; i += 4) {
       if (o.signal && o.signal.aborted) throw new Error("aborted");
-      out = txt.slice(0, i + 4);
-      o.onText && o.onText({ text: out });
+      o.onText && o.onText({ text: txt.slice(0, i + 4) });
       await new Promise(r => setTimeout(r, 14));
     }
     return txt;
   };
 
-  if (!s) return off();
+  if (!s || !arr.length) return offline();
   arr[0] = { role: "user", content: VMSYS + "\n\nConversation begins.\n\n" + arr[0].content };
 
   try {
-    const r = await s(arr, { cache: false, modelTier: "quick", onText: o.onText, signal: o.signal });
+    const r = await callSample(s, arr, o, o.signal);
     VM.mode = "online";
     return (r.text || "").trim() || "…";
   } catch (e) {
     if (o.signal && o.signal.aborted) throw e;
     if (e && e.code === "rate_limited") throw new Error("Too many requests right now. Please try again in a moment.");
-    return off();
+    return offline();
   }
 }
 
@@ -493,7 +601,9 @@ APPS.vormir = {
     }
 
     function stat() {
-      stEl.textContent = VM.mode === "offline" ? "OFFLINE MODE" : "ONLINE";
+      /* Before the first request the mode is "unknown": report what is actually available. */
+      const off = VM.mode === "offline" || (VM.mode === "unknown" && !vmHasRuntime());
+      stEl.textContent = off ? "OFFLINE MODE · LOCAL REPLIES" : "ONLINE";
       hdT.textContent = cur ? cur.title : "New chat";
     }
 
@@ -514,6 +624,7 @@ APPS.vormir = {
           bd.append(h("div", { class: "vdots" }, h("i"), h("i"), h("i")));
         } else {
           bd.innerHTML = md(m.content);
+          if (m.off) bd.prepend(h("div", { class: "voff" }, "OFFLINE REPLY · LOCAL, NOT AI"));
           if (busy && m === liveMsg) bd.classList.add("vcur");
         }
         if (!(busy && m === liveMsg) && m.content) {
@@ -567,6 +678,9 @@ APPS.vormir = {
       try {
         const r = await vmAsk(cur.msgs.slice(0, -1), {
           signal: ctl.signal,
+          onOffline: () => {
+            if (liveMsg) liveMsg.off = true;
+          },
           onText: ({ text: t }) => {
             if (t) {
               liveMsg.content = t;
@@ -638,6 +752,19 @@ APPS.vormir = {
     const ro = window.ResizeObserver ? new ResizeObserver(() => root.classList.toggle("narrow", root.clientWidth < 620)) : null;
     if (ro) ro.observe(root);
 
+    /* Browser connectivity hints. The next request still tries the runtime first,
+       so a local/available runtime is used whenever it actually answers. */
+    const netOff = () => {
+      VM.mode = "offline";
+      stat();
+    };
+    const netOn = () => {
+      VM.mode = "unknown";
+      stat();
+    };
+    addEventListener("offline", netOff);
+    addEventListener("online", netOn);
+
     render();
     renderHist();
     setTimeout(() => ta.focus(), 40);
@@ -645,16 +772,30 @@ APPS.vormir = {
     return {
       open(o) {
         if (o && o.note && S.fs[o.note]) {
-          ta.value = "Summarize this note:\n\n" + S.fs[o.note].content;
-          grow();
-          ta.focus();
+          const text = "Summarize this note:\n\n" + S.fs[o.note].content;
+          /* Auto-send the summarise request; if busy, just pre-fill */
+          if (!busy) {
+            setTimeout(() => send(text), 60);
+          } else {
+            ta.value = text;
+            grow();
+            ta.focus();
+          }
         }
       },
-      refresh() {},
+      /* Called by vormirSay(). Skipped while a reply is streaming; the final render picks it up. */
+      refresh() {
+        if (busy) return;
+        cur = S.vchats.find(c => c.id === S.vcur) || null;
+        render();
+        renderHist();
+      },
       focus() {
         ta.focus();
       },
       close() {
+        removeEventListener("offline", netOff);
+        removeEventListener("online", netOn);
         if (ro) ro.disconnect();
         if (ctl) ctl.abort();
       }

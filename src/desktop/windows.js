@@ -78,7 +78,7 @@ function openApp(id, opts) {
   win.maxBtn = tb.children[3];
   const body = h("div", { class: "wbody" });
   win.body = body;
-  el.append(tb, body, h("div", { class: "rz" }));
+  el.append(tb, body, ...RZ_DIRS.map(d => h("div", { class: "rz rz-" + d })));
 
   $("#wins").append(el);
   wins.set(win.id, win);
@@ -91,7 +91,20 @@ function openApp(id, opts) {
   dragify(win);
   resizify(win);
 
-  win.api = A.build(win, opts || {}) || {};
+  try {
+    win.api = A.build(win, opts || {}) || {};
+  } catch (e) {
+    win.body.innerHTML = "";
+    win.body.append(
+      h("div", {
+        style: "padding:18px 20px;color:var(--bad);font-family:var(--mono);font-size:15px;line-height:1.5;user-select:text"
+      },
+      h("div", { style: "margin-bottom:6px;letter-spacing:1px" }, "APPLICATION ERROR"),
+      h("div", { style: "color:var(--dim)" }, (e && e.message) || "Unknown error."))
+    );
+    win.api = {};
+    console.error("[AFTERHOURS] App build failed:", id, e);
+  }
   S.recent = [id, ...S.recent.filter(x => x !== id)].slice(0, 5);
   save();
   logEv("APP_OPENED:" + id.toUpperCase());
@@ -173,26 +186,64 @@ function dragify(w) {
   });
 }
 
+/* Edge and corner resizing. Eight handles per window; the corner grip (.rz-se) stays visible,
+   the edges are invisible strips that sit mostly outside the frame so they never cover scrollbars. */
+const RZ_DIRS = ["se", "n", "s", "e", "w", "ne", "nw", "sw"];
+/* smallest usable size per app (width, height); anything else uses the default */
+const RZ_MINS = {
+  files: [460, 320], notes: [480, 320], terminal: [380, 240], music: [440, 340], calendar: [480, 360],
+  graveyard: [420, 280], settings: [480, 360], syslog: [400, 260], chess: [600, 440], room013: [480, 360], vormir: [440, 340]
+};
+const RZ_DEFAULT_MIN = [380, 260];
 function resizify(w) {
-  const r = $(".rz", w.el);
-  r.addEventListener("pointerdown", e => {
-    e.preventDefault();
-    e.stopPropagation();
-    r.setPointerCapture(e.pointerId);
-    const sx = e.clientX;
-    const sy = e.clientY;
-    const ww = w.el.offsetWidth;
-    const hh = w.el.offsetHeight;
-
-    const mv = ev => {
-      w.el.style.width = Math.max(280, ww + ev.clientX - sx) + "px";
-      w.el.style.height = Math.max(160, hh + ev.clientY - sy) + "px";
-    };
-    const up = () => {
-      r.removeEventListener("pointermove", mv);
-      r.removeEventListener("pointerup", up);
-    };
-    r.addEventListener("pointermove", mv);
-    r.addEventListener("pointerup", up);
+  $$(".rz", w.el).forEach(r => {
+    const dir = RZ_DIRS.find(d => r.classList.contains("rz-" + d));
+    r.addEventListener("pointerdown", e => {
+      if (w.max || mobile() || e.button) return;
+      e.preventDefault();
+      e.stopPropagation();
+      focusWin(w);
+      r.setPointerCapture(e.pointerId);
+      const area = $("#wins").getBoundingClientRect();
+      const [RZ_MIN_W, RZ_MIN_H] = (RZ_MINS[w.app] || RZ_DEFAULT_MIN).map((v, i) => Math.min(v, i ? area.height : area.width));
+      const sx = e.clientX;
+      const sy = e.clientY;
+      const l0 = w.el.offsetLeft;
+      const t0 = w.el.offsetTop;
+      const w0 = w.el.offsetWidth;
+      const h0 = w.el.offsetHeight;
+      const maxW = Math.max(RZ_MIN_W, area.width);
+      const maxH = Math.max(RZ_MIN_H, area.height);
+      const mv = ev => {
+        const dx = ev.clientX - sx;
+        const dy = ev.clientY - sy;
+        let l = l0;
+        let t = t0;
+        let ww = w0;
+        let hh = h0;
+        if (dir.includes("e")) ww = Math.min(Math.max(RZ_MIN_W, w0 + dx), maxW, area.width - l0);
+        if (dir.includes("w")) {
+          ww = Math.min(Math.max(RZ_MIN_W, w0 - dx), maxW, l0 + w0);
+          l = l0 + w0 - ww;
+        }
+        if (dir.includes("s")) hh = Math.min(Math.max(RZ_MIN_H, h0 + dy), maxH, area.height - t0);
+        if (dir.includes("n")) {
+          hh = Math.min(Math.max(RZ_MIN_H, h0 - dy), maxH, t0 + h0);
+          t = t0 + h0 - hh;
+        }
+        w.el.style.left = l + "px";
+        w.el.style.top = t + "px";
+        w.el.style.width = ww + "px";
+        w.el.style.height = hh + "px";
+      };
+      const up = () => {
+        r.removeEventListener("pointermove", mv);
+        r.removeEventListener("pointerup", up);
+        r.removeEventListener("pointercancel", up);
+      };
+      r.addEventListener("pointermove", mv);
+      r.addEventListener("pointerup", up);
+      r.addEventListener("pointercancel", up);
+    });
   });
 }

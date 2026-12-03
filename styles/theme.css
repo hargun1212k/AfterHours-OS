@@ -2486,3 +2486,67 @@ body {
 .vwel svg {
   display:block
 }
+
+/* Mobile taskbar fit: keep the tray (settings, volume, clock, bell) on screen.
+   Pinned apps scroll horizontally; all apps remain reachable from Start. */
+@media(max-width:720px) {
+  #task {
+    padding:0 8px;
+    gap:6px
+  }
+  #task>[style*="flex:1"] {
+    display:none
+  }
+  #tasks {
+    flex:1 1 0;
+    min-width:0;
+    gap:4px;
+    padding-left:0;
+    overflow-x:auto;
+    scrollbar-width:none
+  }
+  #tasks::-webkit-scrollbar {
+    display:none
+  }
+  .start {
+    padding:0 10px 0 6px;
+    font-size:18px
+  }
+  .tray {
+    flex:none;
+    gap:6px
+  }
+  .tray .batt {
+    display:none
+  }
+  #clock {
+    min-width:0;
+    font-size:15px
+  }
+}
+/* VORMIR: marks replies produced by the local offline system (not a live model) */
+.vmsg .voff {
+  font-family:var(--px);
+  font-size:11px;
+  letter-spacing:2px;
+  color:#8c7648;
+  margin:0 0 4px
+}
+/* Archive file-type icons: 16x16 pixel grid, whole-number scales keep the pixels crisp */
+.fitem svg.ft {
+  width:48px;
+  height:48px;
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.7))
+}
+
+.gyrow svg.ft {
+  width:32px;
+  height:32px;
+  opacity:1;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))
+}
+
+.fm-tree svg.ft {
+  width:16px;
+  height:16px
+}

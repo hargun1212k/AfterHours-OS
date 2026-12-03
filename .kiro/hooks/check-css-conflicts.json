@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "check-css-layer-conflicts",
+      "description": "Catch the two CSS mistakes that have caused trouble before: old VORMIR selectors and layout rules in the effects file.",
+      "trigger": "PostFileSave",
+      "matcher": "styles[/\\\\].*\\.css$",
+      "action": {
+        "type": "agent",
+        "prompt": "A CSS file was just saved. Check for these problems: (1) any .vm, .vm-hd, .vm-log, .vm-chips, .vm-in or .vm-note rules in apps.css; they conflict with the .vmx layout in theme.css and must not come back. (2) any new layout rules or breakpoint @media rules in effects.css; that file is for atmosphere only (its prefers-reduced-motion block is fine). (3) any rule in apps.css outside the .chx- prefix that is generic enough to leak into other apps, if it was added for chess. (4) pointer-events: none on any element the player is meant to click (the bat, .flyby, once broke the story this way). Report what you find. Do not change any files."
+      }
+    }
+  ]
+}

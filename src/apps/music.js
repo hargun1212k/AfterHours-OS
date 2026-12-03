@@ -87,6 +87,7 @@ function sched() {
 const TX = { nodes: [], t: [], int: false, cap: "" };
 
 function txStop() {
+  TX.tok = (TX.tok || 0) + 1; /* invalidates any queued speech phrases */
   document.body.classList.remove("txon");
   TX.nodes.forEach(n => {
     try {
@@ -148,13 +149,62 @@ function coverArt(cv, i) {
   const H = (cv.height = 192);
 
   if (T.hid) {
+    /* VHS/archive treatment for the recovered recording */
+    x.fillStyle = "#0a0806";
+    x.fillRect(0, 0, W, H);
+
+    /* Scanlines */
+    x.fillStyle = "rgba(0,0,0,.55)";
+    for (let y = 0; y < H; y += 3) x.fillRect(0, y, W, 1);
+
+    /* Static noise bands */
     const im = x.createImageData(W, H);
     for (let k = 0; k < im.data.length; k += 4) {
-      const v = Math.random() * 150;
-      im.data[k] = im.data[k + 1] = im.data[k + 2] = v;
-      im.data[k + 3] = 255;
+      const v = Math.random() * 60;
+      im.data[k] = v * 0.6;
+      im.data[k + 1] = v * 0.5;
+      im.data[k + 2] = v * 0.3;
+      im.data[k + 3] = 180;
     }
     x.putImageData(im, 0, 0);
+
+    /* Horizontal glitch bands */
+    x.fillStyle = "rgba(255,240,200,.07)";
+    [32, 68, 110, 148].forEach(y => x.fillRect(0, y, W, 6 + Math.random() * 4));
+
+    /* VHS label box */
+    x.fillStyle = "#1a1208";
+    x.strokeStyle = "#8c7648";
+    x.lineWidth = 1;
+    x.strokeRect(16, 60, W - 32, 72);
+    x.fillRect(16, 60, W - 32, 72);
+
+    /* Label text */
+    x.fillStyle = "#c4a84a";
+    x.font = "bold 11px 'Courier New', monospace";
+    x.textAlign = "center";
+    x.fillText("▶ GUEST_013", W / 2, 82);
+    x.fillStyle = "#9b8c6a";
+    x.font = "10px 'Courier New', monospace";
+    x.fillText("yard_recording_013.wav", W / 2, 98);
+    x.fillStyle = "#c4412c";
+    x.font = "bold 10px 'Courier New', monospace";
+    x.fillText("⚠  RECOVERED ARCHIVE", W / 2, 114);
+    x.fillStyle = "#6b5a38";
+    x.font = "9px 'Courier New', monospace";
+    x.fillText("02:13 AM  ·  00:27", W / 2, 128);
+
+    /* Blinking REC dot effect – static paint, app redraws via interval */
+    if ((Date.now() / 800 | 0) % 2 === 0) {
+      x.beginPath();
+      x.arc(28, 30, 5, 0, Math.PI * 2);
+      x.fillStyle = "#c4412c";
+      x.fill();
+      x.fillStyle = "#e06040";
+      x.font = "bold 10px 'Courier New', monospace";
+      x.textAlign = "left";
+      x.fillText("REC", 38, 34);
+    }
     return;
   }
 
@@ -276,6 +326,7 @@ APPS.music = {
 
     function draw() {
       const T = TR[MU.i];
+      if (roomAvail()) txPreload(); /* decode the voice file (if installed) before it is needed */
       if (roomAvail() && !S.room.seen) {
         S.room.seen = 1;
         logEv("UNKNOWN_TRACK_LISTED");

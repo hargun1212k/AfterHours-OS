@@ -119,6 +119,7 @@ function palette() {
 }
 
 function deskMenu(e) {
+  if (e.defaultPrevented) return; /* an app already showed its own context menu */
   if (e.target.closest(".win,#task,.pop,.dicon,.toast,.pal")) return;
   e.preventDefault();
   $$(".ctx").forEach(c => c.remove());

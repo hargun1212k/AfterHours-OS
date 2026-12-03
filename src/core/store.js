@@ -18,6 +18,19 @@ const lsSet = v => {
     localStorage.setItem(KEY, v);
   } catch (e) {
     mem = v;
+    /* Notify once per session that storage is full.
+       toast() lives in audio.js which loads after store.js, so we defer. */
+    if (!lsSet._warned) {
+      lsSet._warned = true;
+      const notify = () => {
+        if (typeof toast === "function") {
+          toast("Storage full. Changes will not persist after this session.");
+        } else {
+          setTimeout(notify, 200);
+        }
+      };
+      setTimeout(notify, 200);
+    }
   }
 };
 
@@ -257,6 +270,7 @@ function fsRestore(id) {
   if (!n) return;
   let p = S.fs[n.origParent || n.parent];
   if (!p || p.deleted) n.parent = "documents";
+  n.name = uniq(n.parent, n.name); /* while still deleted, so it does not collide with itself */
   n.deleted = null;
   n.modified = Date.now();
   Object.values(S.fs)
@@ -265,7 +279,6 @@ function fsRestore(id) {
       c.deleted = null;
       delete c.deletedWith;
     });
-  n.name = uniq(n.parent, n.name);
   save();
   emit("fs");
 }
