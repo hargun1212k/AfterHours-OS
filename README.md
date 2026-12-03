@@ -31,9 +31,9 @@ Everything is plain HTML, CSS and JavaScript. No build step, no framework, no np
 
 ---
 
-## Screenshots
+## User Interface
 
-Taken from the running site at 1440×900.
+
 
 | | |
 |---|---|
