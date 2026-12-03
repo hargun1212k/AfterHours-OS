@@ -10,7 +10,7 @@ AFTERHOURS OS is a retro desktop that runs in the browser, built around an inter
 
 Everything is plain HTML, CSS and JavaScript. No build step, no framework, no npm.
 
-> Live demo: **not deployed yet.** Add the URL here once it exists.
+> Live demo: **<https://afterhours-os-six.vercel.app>**
 
 ---
 

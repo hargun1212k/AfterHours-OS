@@ -4,7 +4,7 @@
 
 | Requirement | State |
 |---|---|
-| E1 Public URL, HTTPS | **Not done.** Nothing is deployed. The README has a placeholder for the URL. |
+| E1 Public URL, HTTPS | Done. Deployed on Vercel at https://afterhours-os-six.vercel.app, public without login and served over HTTPS. A scripted run on the live site (desktop, apps, chess, VORMIR offline fallback, the full mystery, restart) passed 30 of 30 checks. |
 | E1.3 Fonts degrade gracefully | Font stacks end in Georgia and system monospace. Not tested with the font stylesheet blocked. |
 | E2.1 Chrome / Edge | Tested in headless Chrome only (`docs/QA_REPORT.md`). Edge not tested. |
 | E2.2 Firefox, E2.3 Safari | **NOT TESTED.** |

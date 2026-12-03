@@ -73,7 +73,7 @@ Two things to be clear about. First, there is no log of these hooks having run, 
 ## What Kiro did not do
 
 - It did not write a test suite. Testing was done with throwaway scripts, which are not in the repository, and a human reading the results.
-- It did not deploy anything. There is no live URL yet.
+- It did not decide where to host. The site was deployed to Vercel (https://afterhours-os-six.vercel.app) after the owner authorised the Vercel account from a login link, and later connected the GitHub app so pushes deploy automatically.
 - It is not the only source of the code. The original single-file app predates all of this and is of unrecorded origin.
 - Kiro's chess work was checked against a separate chess library, but the engine has not been reviewed by anyone else.
 

@@ -27,8 +27,8 @@ Ticks come from checking the code and the repository, not from a task runner. Ta
   - A scan found no keys or tokens. It was repeated before the GitHub sync with the same result.
   - _Requirements: E5.3_
 
-- [ ] 7. Deploy to a public static host
-  - Not done and not part of the GitHub sync. Needs an account and a decision on the host.
+- [x] 7. Deploy to a public static host
+  - Deployed on Vercel as a static site (no build step, no `vercel.json`). Live at https://afterhours-os-six.vercel.app and connected to the GitHub repository so pushes to `main` deploy.
   - _Requirements: E1.1, E1.2_
 
 - [ ] 8. Check social previews on the live URL
@@ -36,7 +36,7 @@ Ticks come from checking the code and the repository, not from a task runner. Ta
   - _Requirements: E6.1, E6.2, E6.3_
 
 - [ ] 9. Put the live URL and a screenshot in the README
-  - Blocked on task 7.
+  - The live URL is in the README. A real screenshot with windows open is still missing; the README shows the wallpaper.
   - _Requirements: E5.1_
 
 - [ ] 10. Browser compatibility
