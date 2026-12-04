@@ -65,8 +65,10 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; /* fonts and anything else cross-origin go straight to the network */
+  /* no-cache: revalidate with the server every time, so an edited script is never served stale
+     from the browser's HTTP cache. Navigation requests cannot be re-created with options. */
   e.respondWith(
-    fetch(req)
+    fetch(req.mode === "navigate" ? req : new Request(req, { cache: "no-cache" }))
       .then(res => {
         if (res && res.ok) {
           const copy = res.clone();

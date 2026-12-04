@@ -6,8 +6,23 @@ const UPSTREAM = "https://text.pollinations.ai/openai";
 const MAX_MSGS = 24;
 const MAX_CHARS = 8000;
 
+/* Local development (python -m http.server) has no /api, so the page calls this
+   deployed function cross-origin. Only localhost origins are allowed. */
+const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
+  const origin = req.headers && req.headers.origin;
+  if (origin && LOCAL.test(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Vary", "Origin");
+  }
+  if (req.method === "OPTIONS") {
+    res.statusCode = 204;
+    return res.end();
+  }
   if (req.method !== "POST") {
     res.statusCode = 405;
     return res.end(JSON.stringify({ error: "POST only" }));
